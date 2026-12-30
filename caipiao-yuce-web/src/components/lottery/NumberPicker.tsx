@@ -16,7 +16,6 @@ interface NumberPickerProps {
 
 // 注释：双区号码选择器组件 (支持双色球/大乐透)
 // 时间：2026/12/30 10:00
-// 作者：郭翰林
 export function NumberPicker({
   lotteryType,
   frontNumbers,
@@ -32,14 +31,12 @@ export function NumberPicker({
 
   // 注释：判断当前选择是否为复式号码
   // 时间：2026/12/30 18:30
-  // 作者：郭翰林
   function isMultipleSelection(front: number[], back: number[]): boolean {
     return front.length > lotteryType.frontCount || back.length > lotteryType.backCount;
   }
 
   // 注释：切换某个号码的选中状态
   // 时间：2026/12/30 10:00
-  // 作者：郭翰林
   function handleToggle(area: 'front' | 'back', num: number) {
     if (disabled) {
       return;
@@ -59,7 +56,6 @@ export function NumberPicker({
 
   // 注释：按数量上限切换号码
   // 时间：2026/12/30 10:00
-  // 作者：郭翰林
   function toggleNumber(selected: number[], num: number, maxCount: number): number[] {
     if (selected.includes(num)) {
       return selected.filter(function removeCurrent(item) {
@@ -76,7 +72,6 @@ export function NumberPicker({
 
   // 注释：格式化已选数量提示
   // 时间：2026/12/30 18:30
-  // 作者：郭翰林
   function formatSelectedCount(selected: number[], count: number): string {
     if (!allowMultiple) {
       return `已选 ${selected.length}/${count}`;
@@ -86,7 +81,6 @@ export function NumberPicker({
 
   // 注释：渲染单个区域的号码网格
   // 时间：2026/12/30 10:00
-  // 作者：郭翰林
   function renderGrid(area: 'front' | 'back', max: number, selected: number[], tone: BallTone, label: string, count: number) {
     const numbers = Array.from({ length: max }, function build(_, index) {
       return index + 1;

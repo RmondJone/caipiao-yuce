@@ -14,7 +14,6 @@ const BACK_KEYS = ['backNumbers', 'back', 'backBalls', 'blue', 'blueNumbers', 'b
 
 // 注释：识别二维码文本中的彩种标识
 // 时间：2026/12/30 16:00
-// 作者：郭翰林
 function detectLotteryType(raw: string): string | undefined {
   if (/大乐透|超级大乐透|\bDLT\b/i.test(raw)) {
     return 'DLT';
@@ -31,7 +30,6 @@ function detectLotteryType(raw: string): string | undefined {
 
 // 注释：统一期号为 7 位格式（5 位自动补 20 前缀）
 // 时间：2026/12/30 16:00
-// 作者：郭翰林
 function normalizeIssue(rawIssue?: string): string | undefined {
   if (!rawIssue) {
     return undefined;
@@ -48,7 +46,6 @@ function normalizeIssue(rawIssue?: string): string | undefined {
 
 // 注释：从任意值中解析号码数组
 // 时间：2026/12/30 16:00
-// 作者：郭翰林
 function toNumberList(value: unknown): number[] {
   if (Array.isArray(value)) {
     return value.reduce<number[]>(function flatten(acc, item) {
@@ -90,7 +87,6 @@ function toNumberList(value: unknown): number[] {
 
 // 注释：从键值记录中按别名读取字段
 // 时间：2026/12/30 16:00
-// 作者：郭翰林
 function pickField(record: Record<string, unknown>, keys: string[]): unknown {
   for (const key of keys) {
     if (record[key] !== undefined && record[key] !== null && record[key] !== '') {
@@ -115,7 +111,6 @@ function pickField(record: Record<string, unknown>, keys: string[]): unknown {
 
 // 注释：根据号码列表构建校验后的结果
 // 时间：2026/12/30 16:00
-// 作者：郭翰林
 function buildResult(
   typeCode: string | undefined,
   issue: string | undefined,
@@ -149,7 +144,6 @@ function buildResult(
 
 // 注释：去重排序并过滤合法区间内的号码
 // 时间：2026/12/30 16:00
-// 作者：郭翰林
 function sanitizeNumbers(list: number[], max: number): number[] {
   const unique = new Set<number>();
   list.forEach(function collect(num) {
@@ -164,7 +158,6 @@ function sanitizeNumbers(list: number[], max: number): number[] {
 
 // 注释：解析 JSON 或对象格式的二维码内容
 // 时间：2026/12/30 16:00
-// 作者：郭翰林
 function parseFromRecord(
   record: Record<string, unknown>,
   fallbackType: LotteryTypeMeta,
@@ -185,7 +178,6 @@ function parseFromRecord(
 
 // 注释：解析 JSON 格式二维码内容
 // 时间：2026/12/30 16:00
-// 作者：郭翰林
 function parseFromJson(
   raw: string,
   fallbackType: LotteryTypeMeta,
@@ -204,7 +196,6 @@ function parseFromJson(
 
 // 注释：解析 URL 查询参数格式二维码内容
 // 时间：2026/12/30 16:00
-// 作者：郭翰林
 function parseFromUrl(
   raw: string,
   fallbackType: LotteryTypeMeta,
@@ -234,7 +225,6 @@ function parseFromUrl(
 
 // 注释：从原始文本中提取期号
 // 时间：2026/12/30 16:00
-// 作者：郭翰林
 function extractIssueFromText(raw: string): { issue?: string; rest: string } {
   const issueMatch = raw.match(/(?:^|\D)(?:第\s*)?(20\d{5}|\d{5})\s*期?(?=\D|$)/);
   if (!issueMatch) {
@@ -250,7 +240,6 @@ function extractIssueFromText(raw: string): { issue?: string; rest: string } {
 
 // 注释：解析文本/纯数字格式二维码内容
 // 时间：2026/12/30 16:00
-// 作者：郭翰林
 function parseFromText(
   raw: string,
   fallbackType: LotteryTypeMeta,
@@ -291,7 +280,6 @@ function parseFromText(
 
 // 注释：解析彩票票据二维码内容为号码与期号
 // 时间：2026/12/30 16:00
-// 作者：郭翰林
 export function parseTicketQrContent(
   raw: string,
   fallbackType: LotteryTypeMeta,

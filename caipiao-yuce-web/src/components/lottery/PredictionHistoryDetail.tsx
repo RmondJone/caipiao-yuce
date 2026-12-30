@@ -12,11 +12,9 @@ interface PredictionHistoryDetailProps {
 
 // 注释：预测历史详情展开面板 (推荐结果 + 本地候选命中开奖对比)
 // 时间：2026/12/30 20:00
-// 作者：郭翰林
 export function PredictionHistoryDetail({ item }: PredictionHistoryDetailProps) {
   // 注释：渲染带命中标记的号码行 (命中的号码高亮、未命中的变暗)
   // 时间：2026/12/30 20:00
-  // 作者：郭翰林
   function renderMatchedNumberRow(
     front: number[],
     back: number[],
@@ -62,7 +60,6 @@ export function PredictionHistoryDetail({ item }: PredictionHistoryDetailProps) 
 
   // 注释：渲染中奖状态徽标
   // 时间：2026/12/30 20:00
-  // 作者：郭翰林
   function renderPrizeBadge(drawn: boolean, won: boolean, prizeLevel?: string | null) {
     if (!drawn) {
       return (
@@ -83,7 +80,6 @@ export function PredictionHistoryDetail({ item }: PredictionHistoryDetailProps) 
 
   // 注释：渲染命中个数摘要
   // 时间：2026/12/30 20:00
-  // 作者：郭翰林
   function renderHitCount(frontCount: number, backCount: number) {
     return (
       <span className="text-[11px] text-gray-400">
@@ -95,7 +91,6 @@ export function PredictionHistoryDetail({ item }: PredictionHistoryDetailProps) 
 
   // 注释：渲染开奖号码对比行
   // 时间：2026/12/30 20:00
-  // 作者：郭翰林
   function renderDrawRow() {
     if (!item.drawn || !item.drawFrontNumbers) {
       return null;
@@ -121,7 +116,6 @@ export function PredictionHistoryDetail({ item }: PredictionHistoryDetailProps) 
 
   // 注释：渲染当时综合推荐结果与开奖对比
   // 时间：2026/12/30 20:00
-  // 作者：郭翰林
   function renderRecommendationSection() {
     return (
       <div className="rounded-xl bg-[#10141c] border border-[#242b39] p-3 space-y-2.5">
@@ -158,7 +152,6 @@ export function PredictionHistoryDetail({ item }: PredictionHistoryDetailProps) 
 
   // 注释：渲染当时大模型分析信息
   // 时间：2026/12/30 20:00
-  // 作者：郭翰林
   function renderLlmSection() {
     if (!item.llmUsed) {
       return (
@@ -187,7 +180,6 @@ export function PredictionHistoryDetail({ item }: PredictionHistoryDetailProps) 
 
   // 注释：渲染单注本地候选号码与开奖命中对比
   // 时间：2026/12/30 20:00
-  // 作者：郭翰林
   function renderCandidateItem(candidate: PredictionCandidate, index: number) {
     const candidateDrawn = Boolean(item.drawn);
     const candidateWon = Boolean(candidate.won);
@@ -225,7 +217,6 @@ export function PredictionHistoryDetail({ item }: PredictionHistoryDetailProps) 
 
   // 注释：渲染本地统计引擎候选列表
   // 时间：2026/12/30 20:00
-  // 作者：郭翰林
   function renderCandidatesSection() {
     const candidates = item.localCandidates || [];
     if (candidates.length === 0) {

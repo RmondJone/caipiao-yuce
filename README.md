@@ -12,11 +12,15 @@
 [![Redis](https://img.shields.io/badge/Redis-7-DC382D?style=flat-square&logo=redis&logoColor=white)](https://redis.io/)
 [![RabbitMQ](https://img.shields.io/badge/RabbitMQ-3.13-FF6600?style=flat-square&logo=rabbitmq&logoColor=white)](https://www.rabbitmq.com/)
 [![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?style=flat-square&logo=docker&logoColor=white)](https://docs.docker.com/compose/)
+[![License](https://img.shields.io/badge/License-MIT--NC-orange?style=flat-square)](./LICENSE)
+[![AI Training](https://img.shields.io/badge/AI%20Training-Prohibited-critical?style=flat-square)](./AI_USAGE_POLICY.md)
 
 </div>
 
 > [!WARNING]
-> **理性购彩提示**：彩票开奖属于独立随机事件，本项目所有统计分析与预测结果仅用于数据研究与娱乐参考，**不构成任何投注建议**。请理性购彩，量力而行。
+> **理性购彩提示**：彩票开奖属于独立随机事件，本项目所有统计分析与预测结果仅用于数据研究与娱乐参考，**不构成任何投注建议**，不保证任何中奖结果。请理性购彩，量力而行。
+>
+> **合规声明**：本项目为个人开源的数据分析工具，**与福利彩票、体育彩票官方无任何关联，未获官方授权**；仅供 18 岁以上成年人用于学习研究与娱乐参考，**严禁用于任何非法赌博、私彩或诱导投注场景**。
 
 ---
 
@@ -122,6 +126,9 @@ cd deploy
 - RabbitMQ 默认账号 `caipiao / caipiao123`（`guest` 账号仅限本机回环连接，跨容器会被拒绝）
 - 敏感配置可通过 `deploy/.env` 覆盖：`MYSQL_ROOT_PASSWORD`、`RABBITMQ_USERNAME`、`RABBITMQ_PASSWORD`、`CAIPIAO_JWT_SECRET`、`CAIPIAO_AES_KEY` 等（详见 `deploy/.env.example`）
 
+> [!IMPORTANT]
+> `deploy/.env.example` 与 `application.yml` 中的密码、AES 密钥均为**演示默认值**。生产环境或公网部署前，请务必替换为强随机值，并妥善保管 `.env` 文件（已被 `.gitignore` 忽略，切勿提交到仓库）。
+
 ### 方式二：本地开发
 
 **环境要求：** JDK 17+ · Node.js 18+（推荐 20/24）· 本机运行 MySQL 8 / Redis 7 / RabbitMQ 3.13
@@ -191,6 +198,8 @@ npm run dev
 
 期号统一为 7 位（大乐透 `26149` 自动补全为 `2026149`）。同步采用 `(lottery_type, issue)` 唯一键幂等 upsert，并保留奖级明细与销售额、奖池数据，供中奖查询与面板展示。
 
+> 数据同步默认低频执行，可通过 `LOTTERY_SYNC_ENABLED=false` 关闭定时同步；请遵守数据来源网站的使用条款，勿进行高频或大规模抓取。
+
 ---
 
 ## 📚 接口一览
@@ -206,6 +215,17 @@ npm run dev
 | **中奖** | `POST /api/prize/check` |
 | **匹配** | `POST /api/match/history` |
 | **号码簿** | `POST /api/number/save` · `POST /api/number/list` · `POST /api/number/delete` |
+
+---
+
+## 📄 开源许可
+
+本项目采用自定义的 **MIT-NC（MIT Non-Commercial）** 许可证，详见 [`LICENSE`](./LICENSE) 与 [`AI_USAGE_POLICY.md`](./AI_USAGE_POLICY.md)：
+
+- ✅ 允许个人及非商业用途的使用、复制、修改与分发（需保留版权与许可声明）
+- ❌ **禁止任何商业使用**（出售、付费服务、SaaS、广告变现、打包进商业产品等），如需商用须事先取得书面许可
+- ❌ **禁止任何 AI 爬取、抓取与模型训练**：不得爬取、批量采集本仓库源码或文档，用于训练、微调、评估、蒸馏或改进任何 AI / 机器学习模型，或构建相关数据集
+- ℹ️ 由于包含非商业与 AI 使用限制，本项目属于 **source-available** 许可，而非 OSI 定义的开源许可
 
 ---
 

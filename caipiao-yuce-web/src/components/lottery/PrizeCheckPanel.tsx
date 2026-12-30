@@ -25,7 +25,6 @@ interface PrizeCheckPanelProps {
 
 // 注释：中奖查询面板
 // 时间：2026/12/30 10:00
-// 作者：郭翰林
 export function PrizeCheckPanel({ types }: PrizeCheckPanelProps) {
   const { showToast } = useToast();
   const [selectedType, setSelectedType] = useState<string>(types[0]?.code || 'SSQ');
@@ -44,7 +43,6 @@ export function PrizeCheckPanel({ types }: PrizeCheckPanelProps) {
 
   // 注释：切换彩种并重置已选号码
   // 时间：2026/12/30 10:00
-  // 作者：郭翰林
   function handleSelectType(typeCode: string) {
     setSelectedType(typeCode);
     setFrontNumbers([]);
@@ -55,7 +53,6 @@ export function PrizeCheckPanel({ types }: PrizeCheckPanelProps) {
 
   // 注释：执行中奖查询请求
   // 时间：2026/12/30 16:00
-  // 作者：郭翰林
   async function runCheck(payload: PrizeCheckPayload) {
     setChecking(true);
     try {
@@ -79,7 +76,6 @@ export function PrizeCheckPanel({ types }: PrizeCheckPanelProps) {
 
   // 注释：提交中奖查询
   // 时间：2026/12/30 10:00
-  // 作者：郭翰林
   async function handleCheck() {
     if (frontNumbers.length < currentType.frontCount || backNumbers.length < currentType.backCount) {
       showToast(`请至少选择 ${currentType.frontCount} 个${currentType.frontLabel}和 ${currentType.backCount} 个${currentType.backLabel}`, 'error');
@@ -96,7 +92,6 @@ export function PrizeCheckPanel({ types }: PrizeCheckPanelProps) {
 
   // 注释：处理扫码识别结果并自动发起中奖查询
   // 时间：2026/12/30 16:00
-  // 作者：郭翰林
   function handleQrDecode(raw: string): boolean {
     const parsed = parseTicketQrContent(raw, currentType, types);
     if (!parsed) {
@@ -125,7 +120,6 @@ export function PrizeCheckPanel({ types }: PrizeCheckPanelProps) {
 
   // 注释：将当前号码保存到号码簿
   // 时间：2026/12/30 10:00
-  // 作者：郭翰林
   async function handleSaveToBook() {
     if (frontNumbers.length < currentType.frontCount || backNumbers.length < currentType.backCount) {
       showToast('请先完整选择号码', 'error');
@@ -154,7 +148,6 @@ export function PrizeCheckPanel({ types }: PrizeCheckPanelProps) {
 
   // 注释：渲染彩种选择条
   // 时间：2026/12/30 10:00
-  // 作者：郭翰林
   function renderTypeBar() {
     return (
       <div className="flex flex-wrap items-center gap-2">
@@ -181,7 +174,6 @@ export function PrizeCheckPanel({ types }: PrizeCheckPanelProps) {
 
   // 注释：渲染号码球行并按命中高亮
   // 时间：2026/12/30 10:00
-  // 作者：郭翰林
   function renderDrawBalls(typeCode: string, front: number[], back: number[], matchedFront: number[], matchedBack: number[]) {
     const frontTone = resolveBallTone(typeCode, 'front');
     const backTone = resolveBallTone(typeCode, 'back');
@@ -200,7 +192,6 @@ export function PrizeCheckPanel({ types }: PrizeCheckPanelProps) {
 
   // 注释：渲染中奖查询结果卡片
   // 时间：2026/12/30 10:00
-  // 作者：郭翰林
   function renderResultCard() {
     if (!result) {
       return null;
@@ -244,7 +235,6 @@ export function PrizeCheckPanel({ types }: PrizeCheckPanelProps) {
 
   // 注释：渲染该期奖级明细
   // 时间：2026/12/30 10:00
-  // 作者：郭翰林
   function renderPrizeDetail() {
     if (!result) {
       return null;

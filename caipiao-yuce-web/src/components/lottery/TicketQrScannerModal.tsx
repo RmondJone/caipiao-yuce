@@ -16,7 +16,6 @@ type CameraState = 'idle' | 'starting' | 'scanning' | 'error';
 
 // 注释：彩票票据二维码扫描弹窗 (支持摄像头扫码与相册图片识别)
 // 时间：2026/12/30 16:00
-// 作者：郭翰林
 export function TicketQrScannerModal({
   open,
   title = '扫码识别彩票号码',
@@ -42,7 +41,6 @@ export function TicketQrScannerModal({
 
   // 注释：停止摄像头流与扫描循环
   // 时间：2026/12/30 16:00
-  // 作者：郭翰林
   const stopCamera = useCallback(function stopCamera() {
     sessionRef.current += 1;
     if (rafRef.current) {
@@ -62,7 +60,6 @@ export function TicketQrScannerModal({
 
   // 注释：处理识别到的二维码文本
   // 时间：2026/12/30 16:00
-  // 作者：郭翰林
   const handleDecodedText = useCallback(function handleDecodedText(raw: string): boolean {
     const text = (raw || '').trim();
     if (!text || text === lastRejectedRef.current) {
@@ -80,7 +77,6 @@ export function TicketQrScannerModal({
 
   // 注释：启动摄像头并逐帧扫描二维码
   // 时间：2026/12/30 16:00
-  // 作者：郭翰林
   const startCamera = useCallback(async function startCamera() {
     stopCamera();
     setErrorText('');
@@ -167,7 +163,6 @@ export function TicketQrScannerModal({
 
   // 注释：从相册图片中识别二维码
   // 时间：2026/12/30 16:00
-  // 作者：郭翰林
   function handleSelectImage(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     e.target.value = '';
@@ -220,7 +215,6 @@ export function TicketQrScannerModal({
 
   // 注释：渲染取景框与提示状态
   // 时间：2026/12/30 16:00
-  // 作者：郭翰林
   function renderCameraArea() {
     return (
       <div className="space-y-3">
@@ -248,7 +242,6 @@ export function TicketQrScannerModal({
 
   // 注释：渲染底部操作按钮
   // 时间：2026/12/30 16:00
-  // 作者：郭翰林
   function renderActions() {
     return (
       <div className="flex flex-col sm:flex-row gap-2">

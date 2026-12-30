@@ -27,7 +27,6 @@ const SIZE_CLASSES = {
 
 // 注释：彩票号码球展示组件
 // 时间：2026/12/30 10:00
-// 作者：郭翰林
 export function NumberBall({ number, tone, size = 'md', matched = false, dim = false }: NumberBallProps) {
   const sizeClass = SIZE_CLASSES[size];
   const stateClass = matched
@@ -45,7 +44,6 @@ export function NumberBall({ number, tone, size = 'md', matched = false, dim = f
 
 // 注释：根据彩种与区域返回号码球色调
 // 时间：2026/12/30 10:00
-// 作者：郭翰林
 export function resolveBallTone(lotteryType: string, area: 'front' | 'back'): BallTone {
   if (lotteryType === 'DLT') {
     return area === 'front' ? 'gold' : 'violet';

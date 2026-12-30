@@ -10,7 +10,6 @@ import type { AuthProfileResponse, TotpSetupResponse } from '@/lib/modules/auth/
 
 // 注释：账户安全设置面板 (修改密码/用户名、TOTP 2FA、全局登出)
 // 时间：2026/12/30 10:00
-// 作者：郭翰林
 export function AccountSecurityPanel() {
   const { showToast } = useToast();
   const { completeAuthSession, logout, syncProfileMeta } = useAuth();
@@ -37,7 +36,6 @@ export function AccountSecurityPanel() {
 
   // 注释：加载账户资料
   // 时间：2026/12/30 10:00
-  // 作者：郭翰林
   async function loadProfile() {
     try {
       const res = await NetWorkController.getAuthProfile();
@@ -72,7 +70,6 @@ export function AccountSecurityPanel() {
 
   // 注释：提交修改用户名与密码
   // 时间：2026/12/30 10:00
-  // 作者：郭翰林
   async function handleUpdateCredentials(e: React.FormEvent) {
     e.preventDefault();
     if (!currentPassword || !newPassword) {
@@ -116,7 +113,6 @@ export function AccountSecurityPanel() {
 
   // 注释：发起 2FA 绑定
   // 时间：2026/12/30 10:00
-  // 作者：郭翰林
   async function handleSetup2Fa(e: React.FormEvent) {
     e.preventDefault();
     if (!setupPassword) {
@@ -141,7 +137,6 @@ export function AccountSecurityPanel() {
 
   // 注释：确认启用 2FA
   // 时间：2026/12/30 10:00
-  // 作者：郭翰林
   async function handleEnable2Fa(e: React.FormEvent) {
     e.preventDefault();
     if (!/^\d{6}$/.test(enableCode)) {
@@ -170,7 +165,6 @@ export function AccountSecurityPanel() {
 
   // 注释：关闭 2FA
   // 时间：2026/12/30 10:00
-  // 作者：郭翰林
   async function handleDisable2Fa(e: React.FormEvent) {
     e.preventDefault();
     if (!disablePassword || !/^\d{6}$/.test(disableCode)) {
@@ -198,7 +192,6 @@ export function AccountSecurityPanel() {
 
   // 注释：渲染账户资料卡片
   // 时间：2026/12/30 10:00
-  // 作者：郭翰林
   function renderProfileCard() {
     return (
       <div className="rounded-2xl bg-[#161a22] border border-[#2a3140] p-5 flex flex-wrap items-center justify-between gap-4">
@@ -234,7 +227,6 @@ export function AccountSecurityPanel() {
 
   // 注释：渲染修改用户名与密码表单
   // 时间：2026/12/30 10:00
-  // 作者：郭翰林
   function renderCredentialForm() {
     return (
       <form onSubmit={handleUpdateCredentials} className="rounded-2xl bg-[#161a22] border border-[#2a3140] p-4 sm:p-5 space-y-4">
@@ -263,7 +255,6 @@ export function AccountSecurityPanel() {
 
   // 注释：渲染通用输入项
   // 时间：2026/12/30 10:00
-  // 作者：郭翰林
   function renderInput(label: string, value: string, setter: (value: string) => void, type: string, placeholder: string) {
     return (
       <div>
@@ -284,7 +275,6 @@ export function AccountSecurityPanel() {
 
   // 注释：渲染 2FA 绑定区域
   // 时间：2026/12/30 10:00
-  // 作者：郭翰林
   function renderSetup2FaCard() {
     if (profile?.totpEnabled) {
       return null;
@@ -368,7 +358,6 @@ export function AccountSecurityPanel() {
 
   // 注释：渲染关闭 2FA 区域
   // 时间：2026/12/30 10:00
-  // 作者：郭翰林
   function renderDisable2FaCard() {
     if (!profile?.totpEnabled) {
       return null;

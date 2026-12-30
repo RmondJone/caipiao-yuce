@@ -270,7 +270,6 @@ public class LlmClientRouter {
 
     // 注释：提取响应中的结束原因，便于定位输出截断问题
     // 时间：2026/12/30 19:00
-    // 作者：郭翰林
     private String extractStopReason(String protocol, String body) {
         try {
             JsonNode root = objectMapper.readTree(body);

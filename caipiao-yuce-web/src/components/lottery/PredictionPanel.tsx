@@ -19,7 +19,6 @@ const HISTORY_SIZE = 5;
 
 // 注释：号码预测面板 (本地统计 + 大模型融合)
 // 时间：2026/12/30 10:00
-// 作者：郭翰林
 export function PredictionPanel({ types }: PredictionPanelProps) {
   const { showToast } = useToast();
   const [selectedType, setSelectedType] = useState<string>(types[0]?.code || 'SSQ');
@@ -42,7 +41,6 @@ export function PredictionPanel({ types }: PredictionPanelProps) {
 
   // 注释：加载当前彩种的预测历史
   // 时间：2026/12/30 10:00
-  // 作者：郭翰林
   async function loadHistory(typeCode: string, pageNo: number) {
     setHistoryLoading(true);
     try {
@@ -71,7 +69,6 @@ export function PredictionPanel({ types }: PredictionPanelProps) {
 
   // 注释：请求生成下期预测
   // 时间：2026/12/30 10:00
-  // 作者：郭翰林
   async function handleGenerate() {
     setGenerating(true);
     try {
@@ -98,7 +95,6 @@ export function PredictionPanel({ types }: PredictionPanelProps) {
 
   // 注释：一键清空当前彩种的预测历史
   // 时间：2026/12/30 18:00
-  // 作者：郭翰林
   async function handleClearHistory() {
     setClearing(true);
     try {
@@ -123,7 +119,6 @@ export function PredictionPanel({ types }: PredictionPanelProps) {
 
   // 注释：渲染预测参数工具栏
   // 时间：2026/12/30 10:00
-  // 作者：郭翰林
   function renderToolbar() {
     return (
       <div className="rounded-2xl bg-[#161a22] border border-[#2a3140] p-4 space-y-4">
@@ -207,7 +202,6 @@ export function PredictionPanel({ types }: PredictionPanelProps) {
 
   // 注释：渲染推荐号码展示行
   // 时间：2026/12/30 10:00
-  // 作者：郭翰林
   function renderNumberRow(typeCode: string, front: number[], back: number[], size: 'sm' | 'md' | 'lg' = 'md') {
     const frontTone = resolveBallTone(typeCode, 'front');
     const backTone = resolveBallTone(typeCode, 'back');
@@ -226,7 +220,6 @@ export function PredictionPanel({ types }: PredictionPanelProps) {
 
   // 注释：渲染预测结果主卡片
   // 时间：2026/12/30 10:00
-  // 作者：郭翰林
   function renderResult() {
     if (!result) {
       return null;
@@ -254,7 +247,6 @@ export function PredictionPanel({ types }: PredictionPanelProps) {
 
   // 注释：渲染大模型分析结果卡片
   // 时间：2026/12/30 10:00
-  // 作者：郭翰林
   function renderLlmCard() {
     if (!result || !result.llmResult) {
       return null;
@@ -278,7 +270,6 @@ export function PredictionPanel({ types }: PredictionPanelProps) {
 
   // 注释：渲染大模型备选组合
   // 时间：2026/12/30 10:00
-  // 作者：郭翰林
   function renderAlternatives() {
     if (!result?.llmResult?.alternatives?.length) {
       return null;
@@ -300,7 +291,6 @@ export function PredictionPanel({ types }: PredictionPanelProps) {
 
   // 注释：渲染未使用大模型时的提示
   // 时间：2026/12/30 10:00
-  // 作者：郭翰林
   function renderLlmFallback() {
     if (!result?.llmError) {
       return null;
@@ -314,7 +304,6 @@ export function PredictionPanel({ types }: PredictionPanelProps) {
 
   // 注释：渲染本地算法候选列表
   // 时间：2026/12/30 10:00
-  // 作者：郭翰林
   function renderLocalCandidates() {
     if (!result) {
       return null;
@@ -344,7 +333,6 @@ export function PredictionPanel({ types }: PredictionPanelProps) {
 
   // 注释：渲染冷热号统计摘要
   // 时间：2026/12/30 10:00
-  // 作者：郭翰林
   function renderStatsSummary() {
     if (!result) {
       return null;
@@ -365,7 +353,6 @@ export function PredictionPanel({ types }: PredictionPanelProps) {
 
   // 注释：渲染单个统计摘要盒
   // 时间：2026/12/30 10:00
-  // 作者：郭翰林
   function renderStatsBox(title: string, stats: PredictGenerateResponse['frontStats'], metric: 'frequency' | 'omission') {
     return (
       <div className="rounded-xl bg-[#161a22] border border-[#2a3140] p-3.5">
@@ -388,7 +375,6 @@ export function PredictionPanel({ types }: PredictionPanelProps) {
 
   // 注释：渲染历史开奖号码与命中高亮
   // 时间：2026/12/30 18:00
-  // 作者：郭翰林
   function renderDrawCompareBalls(
     typeCode: string,
     front: number[],
@@ -415,7 +401,6 @@ export function PredictionPanel({ types }: PredictionPanelProps) {
 
   // 注释：渲染预测记录的开奖/中奖状态标记
   // 时间：2026/12/30 18:00
-  // 作者：郭翰林
   function renderHistoryStatus(item: PredictionRecordItem) {
     if (!item.drawn) {
       return (
@@ -436,7 +421,6 @@ export function PredictionPanel({ types }: PredictionPanelProps) {
 
   // 注释：切换历史记录展开状态
   // 时间：2026/12/30 20:00
-  // 作者：郭翰林
   function handleToggleExpand(id: number) {
     setExpandedId(function prev(current) {
       return current === id ? null : id;
@@ -445,7 +429,6 @@ export function PredictionPanel({ types }: PredictionPanelProps) {
 
   // 注释：渲染单条预测历史记录
   // 时间：2026/12/30 18:00
-  // 作者：郭翰林
   function renderHistoryItem(item: PredictionRecordItem) {
     const expanded = expandedId === item.id;
     return (
@@ -509,7 +492,6 @@ export function PredictionPanel({ types }: PredictionPanelProps) {
 
   // 注释：渲染清空历史操作区
   // 时间：2026/12/30 18:00
-  // 作者：郭翰林
   function renderHistoryActions() {
     if (clearConfirm) {
       return (
@@ -554,7 +536,6 @@ export function PredictionPanel({ types }: PredictionPanelProps) {
 
   // 注释：渲染预测历史记录表格
   // 时间：2026/12/30 10:00
-  // 作者：郭翰林
   function renderHistory() {
     return (
       <div className="rounded-2xl bg-[#161a22] border border-[#2a3140] overflow-hidden">

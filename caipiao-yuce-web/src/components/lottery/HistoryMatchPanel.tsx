@@ -17,7 +17,6 @@ interface HistoryMatchPanelProps {
 
 // 注释：历史号码匹配统计面板
 // 时间：2026/12/30 10:00
-// 作者：郭翰林
 export function HistoryMatchPanel({ types }: HistoryMatchPanelProps) {
   const { showToast } = useToast();
   const [selectedType, setSelectedType] = useState<string>(types[0]?.code || 'SSQ');
@@ -36,7 +35,6 @@ export function HistoryMatchPanel({ types }: HistoryMatchPanelProps) {
 
   // 注释：切换彩种并重置号码
   // 时间：2026/12/30 10:00
-  // 作者：郭翰林
   function handleSelectType(typeCode: string) {
     setSelectedType(typeCode);
     setFrontNumbers([]);
@@ -46,7 +44,6 @@ export function HistoryMatchPanel({ types }: HistoryMatchPanelProps) {
 
   // 注释：从号码簿导入选中的号码
   // 时间：2026/12/30 16:00
-  // 作者：郭翰林
   function handleImportFromBook(item: UserNumberItem) {
     setSelectedType(item.lotteryType);
     setFrontNumbers([...item.frontNumbers]);
@@ -57,7 +54,6 @@ export function HistoryMatchPanel({ types }: HistoryMatchPanelProps) {
 
   // 注释：提交历史匹配查询
   // 时间：2026/12/30 10:00
-  // 作者：郭翰林
   async function handleMatch() {
     if (frontNumbers.length < currentType.frontCount || backNumbers.length < currentType.backCount) {
       showToast(`请至少选择 ${currentType.frontCount} 个${currentType.frontLabel}和 ${currentType.backCount} 个${currentType.backLabel}`, 'error');
@@ -87,7 +83,6 @@ export function HistoryMatchPanel({ types }: HistoryMatchPanelProps) {
 
   // 注释：渲染彩种切换条
   // 时间：2026/12/30 10:00
-  // 作者：郭翰林
   function renderTypeBar() {
     return (
       <div className="flex flex-wrap items-center gap-2">
@@ -114,7 +109,6 @@ export function HistoryMatchPanel({ types }: HistoryMatchPanelProps) {
 
   // 注释：渲染匹配范围与过滤条件
   // 时间：2026/12/30 10:00
-  // 作者：郭翰林
   function renderOptions() {
     return (
       <div className="grid grid-cols-2 sm:flex sm:flex-wrap sm:items-end gap-3 sm:gap-4">
@@ -178,7 +172,6 @@ export function HistoryMatchPanel({ types }: HistoryMatchPanelProps) {
 
   // 注释：渲染号码簿导入入口
   // 时间：2026/12/30 16:00
-  // 作者：郭翰林
   function renderBookImportBar() {
     return (
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -199,7 +192,6 @@ export function HistoryMatchPanel({ types }: HistoryMatchPanelProps) {
 
   // 注释：渲染匹配结果概览卡片
   // 时间：2026/12/30 10:00
-  // 作者：郭翰林
   function renderSummary(resultData: MatchHistoryResponse) {
     const items = [
       { label: '历史总期数', value: resultData.totalDraws },
@@ -225,7 +217,6 @@ export function HistoryMatchPanel({ types }: HistoryMatchPanelProps) {
 
   // 注释：渲染命中组合分布
   // 时间：2026/12/30 10:00
-  // 作者：郭翰林
   function renderDistribution(resultData: MatchHistoryResponse) {
     return (
       <div className="rounded-2xl bg-[#161a22] border border-[#2a3140] p-4 space-y-3">
@@ -252,7 +243,6 @@ export function HistoryMatchPanel({ types }: HistoryMatchPanelProps) {
 
   // 注释：渲染单条匹配记录的号码行
   // 时间：2026/12/30 10:00
-  // 作者：郭翰林
   function renderRecordBalls(record: MatchRecordItem, resultData: MatchHistoryResponse) {
     const frontTone = resolveBallTone(resultData.lotteryType, 'front');
     const backTone = resolveBallTone(resultData.lotteryType, 'back');
@@ -273,7 +263,6 @@ export function HistoryMatchPanel({ types }: HistoryMatchPanelProps) {
 
   // 注释：渲染匹配明细表格
   // 时间：2026/12/30 10:00
-  // 作者：郭翰林
   function renderRecords(resultData: MatchHistoryResponse) {
     return (
       <div className="rounded-2xl bg-[#161a22] border border-[#2a3140] overflow-hidden">

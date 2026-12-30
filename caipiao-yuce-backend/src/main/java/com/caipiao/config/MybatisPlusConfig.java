@@ -9,7 +9,7 @@ import org.springframework.context.annotation.Configuration;
 /**
  * 注释：MyBatis-Plus 全局插件配置类，注入物理分页拦截器
  * 时间：2026/11/23
- * 作者：郭翰林
+ * 作者：彩预测贡献者
  */
 @Configuration
 public class MybatisPlusConfig {

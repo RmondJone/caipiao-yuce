@@ -9,7 +9,6 @@ export const metadata: Metadata = {
 
 // 注释：系统登录独立页面 (Server Component Shell)
 // 时间：2026/12/30 10:00
-// 作者：郭翰林
 export default function LoginPage() {
   return (
     <main className="min-h-screen bg-[#0d0f14] text-[#eef1f6] flex flex-col items-center justify-center p-4">

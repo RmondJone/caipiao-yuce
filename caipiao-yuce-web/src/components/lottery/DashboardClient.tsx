@@ -27,7 +27,6 @@ const TABS: Array<{ key: TabKey; label: string; icon: React.ReactNode }> = [
 
 // 注释：彩票预测系统主工作台组件
 // 时间：2026/12/30 10:00
-// 作者：郭翰林
 export function DashboardClient() {
   const { username, logout } = useAuth();
   const [activeTab, setActiveTab] = useState<TabKey>('draws');
@@ -37,7 +36,6 @@ export function DashboardClient() {
 
   // 注释：加载支持的彩种元数据
   // 时间：2026/12/30 10:00
-  // 作者：郭翰林
   async function loadTypes() {
     setTypesLoading(true);
     setTypesError('');
@@ -61,7 +59,6 @@ export function DashboardClient() {
 
   // 注释：渲染顶部导航栏
   // 时间：2026/12/30 10:00
-  // 作者：郭翰林
   function renderHeader() {
     return (
       <header className="sticky top-0 z-40 border-b border-[#2a3140] bg-[#0d0f14]/95 backdrop-blur">
@@ -120,7 +117,6 @@ export function DashboardClient() {
 
   // 注释：渲染当前激活的功能面板
   // 时间：2026/12/30 10:00
-  // 作者：郭翰林
   function renderActivePanel() {
     if (typesLoading) {
       return (

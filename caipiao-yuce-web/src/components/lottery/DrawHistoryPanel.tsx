@@ -16,7 +16,6 @@ const PAGE_SIZE = 20;
 
 // 注释：格式化金额字段，兼容带千分位逗号的原始数据
 // 时间：2026/12/30 18:00
-// 作者：郭翰林
 function formatAmount(raw?: string | null): string {
   if (!raw) {
     return '--';
@@ -30,7 +29,6 @@ function formatAmount(raw?: string | null): string {
 
 // 注释：开奖数据查询与同步面板
 // 时间：2026/12/30 10:00
-// 作者：郭翰林
 export function DrawHistoryPanel({ types }: DrawHistoryPanelProps) {
   const { showToast } = useToast();
   const [selectedType, setSelectedType] = useState<string>(types[0]?.code || 'SSQ');
@@ -48,7 +46,6 @@ export function DrawHistoryPanel({ types }: DrawHistoryPanelProps) {
 
   // 注释：加载最新开奖与分页列表
   // 时间：2026/12/30 10:00
-  // 作者：郭翰林
   async function loadDraws(typeCode: string, pageNo: number) {
     setLoading(true);
     try {
@@ -77,7 +74,6 @@ export function DrawHistoryPanel({ types }: DrawHistoryPanelProps) {
 
   // 注释：手动触发在线同步
   // 时间：2026/12/30 10:00
-  // 作者：郭翰林
   async function handleSync() {
     setSyncing(true);
     try {
@@ -103,7 +99,6 @@ export function DrawHistoryPanel({ types }: DrawHistoryPanelProps) {
 
   // 注释：渲染彩种切换与同步按钮
   // 时间：2026/12/30 10:00
-  // 作者：郭翰林
   function renderToolbar() {
     return (
       <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center sm:justify-between gap-3">
@@ -144,7 +139,6 @@ export function DrawHistoryPanel({ types }: DrawHistoryPanelProps) {
 
   // 注释：渲染最新一期开奖主卡片
   // 时间：2026/12/30 10:00
-  // 作者：郭翰林
   function renderLatestCard() {
     if (!latestDraw) {
       return (
@@ -194,7 +188,6 @@ export function DrawHistoryPanel({ types }: DrawHistoryPanelProps) {
 
   // 注释：渲染开奖统计小卡片
   // 时间：2026/12/30 10:00
-  // 作者：郭翰林
   function renderStatBox(label: string, value: string) {
     return (
       <div className="rounded-xl bg-[#0f131b] border border-[#242b39] px-3 py-2.5">
@@ -209,7 +202,6 @@ export function DrawHistoryPanel({ types }: DrawHistoryPanelProps) {
 
   // 注释：渲染单期开奖号码球行
   // 时间：2026/12/30 16:00
-  // 作者：郭翰林
   function renderDrawBalls(draw: LotteryDraw, size: 'sm' | 'md' = 'sm') {
     const frontTone = resolveBallTone(draw.lotteryType, 'front');
     const backTone = resolveBallTone(draw.lotteryType, 'back');
@@ -228,7 +220,6 @@ export function DrawHistoryPanel({ types }: DrawHistoryPanelProps) {
 
   // 注释：渲染历史开奖表格
   // 时间：2026/12/30 10:00
-  // 作者：郭翰林
   function renderHistoryTable() {
     return (
       <div className="rounded-2xl bg-[#161a22] border border-[#2a3140] overflow-hidden">
@@ -274,7 +265,6 @@ export function DrawHistoryPanel({ types }: DrawHistoryPanelProps) {
 
   // 注释：渲染移动端历史开奖卡片列表
   // 时间：2026/12/30 16:00
-  // 作者：郭翰林
   function renderMobileCardList() {
     return (
       <div className="sm:hidden divide-y divide-[#202632]">
@@ -295,7 +285,6 @@ export function DrawHistoryPanel({ types }: DrawHistoryPanelProps) {
 
   // 注释：渲染分页控制条
   // 时间：2026/12/30 10:00
-  // 作者：郭翰林
   function renderPagination() {
     if (totalPages <= 1) {
       return null;

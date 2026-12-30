@@ -251,7 +251,6 @@ public class PredictionService {
 
     // 注释：为本地候选号码填充开奖匹配与中奖状态
     // 时间：2026/12/30 20:00
-    // 作者：郭翰林
     private void fillCandidateDrawnState(
             List<PredictionCandidateDto> candidates,
             boolean drawn,

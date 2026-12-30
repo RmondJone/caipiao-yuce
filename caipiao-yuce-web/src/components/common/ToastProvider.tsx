@@ -19,13 +19,11 @@ const ToastContext = createContext<ToastContextValue | null>(null);
 
 // 注释：全局轻提示上下文组件
 // 时间：2026/12/30 10:00
-// 作者：郭翰林
 export function ToastProvider({ children }: { children: React.ReactNode }) {
   const [toasts, setToasts] = useState<ToastItem[]>([]);
 
   // 注释：展示一条自动消失的提示
   // 时间：2026/12/30 10:00
-  // 作者：郭翰林
   function showToast(message: string, type: ToastType = 'info') {
     const id = Date.now() + Math.floor(Math.random() * 10000);
     setToasts(function appendToast(prev) {
@@ -42,7 +40,6 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
 
   // 注释：渲染单条提示样式
   // 时间：2026/12/30 10:00
-  // 作者：郭翰林
   function renderToastIcon(type: ToastType) {
     if (type === 'success') {
       return <CheckCircle2 className="w-4 h-4 text-emerald-400" />;

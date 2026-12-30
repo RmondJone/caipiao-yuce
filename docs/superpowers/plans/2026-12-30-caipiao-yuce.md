@@ -6,7 +6,7 @@ Spec：`docs/superpowers/specs/2026-12-30-caipiao-yuce-design.md`
 ## 任务拆解
 
 ### Task 1：工程骨架与数据库迁移
-- 创建 `caipiao-yuce-backend` Gradle 工程（复用 bit_mq Gradle wrapper，Spring Boot 3.2.12、Java 17、MyBatis Plus、Redis、RabbitMQ、Flyway、OkHttp、JJWT、Hutool、SpringDoc、Lombok）。
+- 创建 `caipiao-yuce-backend` Gradle 工程（使用 Gradle wrapper，Spring Boot 3.2.12、Java 17、MyBatis Plus、Redis、RabbitMQ、Flyway、OkHttp、JJWT、Hutool、SpringDoc、Lombok）。
 - `application.yml` / `application-dev.yml` / `logback-spring.xml`。
 - `V1__init_schema.sql` 创建 5 张业务表并写入 LLM 配置种子数据。
 - `CaipiaoApplication` 启动类。

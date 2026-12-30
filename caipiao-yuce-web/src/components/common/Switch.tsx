@@ -11,7 +11,6 @@ interface SwitchProps {
 
 // 注释：通用 Switch 切换开关组件
 // 时间：2026/12/30 18:00
-// 作者：郭翰林
 export function Switch({ checked, disabled = false, ariaLabel, onChange }: SwitchProps) {
   return (
     <button

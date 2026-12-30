@@ -17,7 +17,6 @@ const jsonLd = {
 
 // 注释：首页 Server Component，注入站点结构化数据并渲染工作台
 // 时间：2026/12/30 10:00
-// 作者：郭翰林
 export default function HomePage() {
   return (
     <>

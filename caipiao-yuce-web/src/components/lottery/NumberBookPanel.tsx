@@ -17,7 +17,6 @@ const PAGE_SIZE = 8;
 
 // 注释：用户号码簿面板
 // 时间：2026/12/30 10:00
-// 作者：郭翰林
 export function NumberBookPanel({ types }: NumberBookPanelProps) {
   const { showToast } = useToast();
   const [filterType, setFilterType] = useState<string>('');
@@ -31,7 +30,6 @@ export function NumberBookPanel({ types }: NumberBookPanelProps) {
 
   // 注释：加载号码簿分页列表
   // 时间：2026/12/30 10:00
-  // 作者：郭翰林
   async function loadList(typeCode: string, pageNo: number) {
     setLoading(true);
     try {
@@ -60,7 +58,6 @@ export function NumberBookPanel({ types }: NumberBookPanelProps) {
 
   // 注释：删除号码簿记录
   // 时间：2026/12/30 10:00
-  // 作者：郭翰林
   async function handleDelete(id: number) {
     try {
       const res = await NetWorkController.deleteUserNumber({ id });
@@ -77,7 +74,6 @@ export function NumberBookPanel({ types }: NumberBookPanelProps) {
 
   // 注释：对号码簿条目执行中奖查询
   // 时间：2026/12/30 10:00
-  // 作者：郭翰林
   async function handleCheckRow(item: UserNumberItem) {
     setCheckingId(item.id);
     try {
@@ -103,7 +99,6 @@ export function NumberBookPanel({ types }: NumberBookPanelProps) {
 
   // 注释：渲染筛选栏
   // 时间：2026/12/30 10:00
-  // 作者：郭翰林
   function renderFilterBar() {
     return (
       <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center sm:justify-between gap-2 sm:gap-3">
@@ -146,7 +141,6 @@ export function NumberBookPanel({ types }: NumberBookPanelProps) {
 
   // 注释：渲染号码球一行
   // 时间：2026/12/30 10:00
-  // 作者：郭翰林
   function renderBalls(item: UserNumberItem) {
     const frontTone = resolveBallTone(item.lotteryType, 'front');
     const backTone = resolveBallTone(item.lotteryType, 'back');
@@ -165,7 +159,6 @@ export function NumberBookPanel({ types }: NumberBookPanelProps) {
 
   // 注释：渲染单条号码卡片
   // 时间：2026/12/30 10:00
-  // 作者：郭翰林
   function renderItemCard(item: UserNumberItem) {
     const checkResult = checkResults[item.id];
     return (
@@ -213,7 +206,6 @@ export function NumberBookPanel({ types }: NumberBookPanelProps) {
 
   // 注释：渲染分页条
   // 时间：2026/12/30 10:00
-  // 作者：郭翰林
   function renderPagination() {
     if (totalPages <= 1) {
       return null;

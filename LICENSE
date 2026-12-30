@@ -1,0 +1,57 @@
+MIT Non-Commercial License (MIT-NC)
+
+Copyright (c) 2026 彩预测贡献者 (Lottery Insight Contributors)
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, and/or sublicense copies of
+the Software, subject to the following conditions:
+
+1. Attribution
+   The above copyright notice and this permission notice shall be included in
+   all copies or substantial portions of the Software.
+
+2. Non-Commercial Use Only
+   The Software may be used, copied, modified, distributed, or otherwise
+   exploited only for NON-COMMERCIAL purposes.
+   Any commercial use — including but not limited to selling the Software or
+   its derivatives, providing paid services or paid SaaS based on the
+   Software, placing advertisements to generate revenue from the Software, or
+   bundling the Software into a commercial product — is strictly prohibited
+   without the prior written permission of the copyright holder.
+
+3. Prohibition of AI Crawling, Scraping and Training
+   No person or automated system (including bots, crawlers, scrapers, and AI
+   agents) may crawl, scrape, harvest, mass-download, ingest, or otherwise
+   collect the Software or any portion of its source code, documentation, or
+   derivative works for the purpose of training, fine-tuning, evaluating,
+   distilling, or otherwise improving any artificial intelligence or machine
+   learning model (including large language models and code generation
+   models), nor for building datasets for such purposes, without the explicit
+   prior written permission of the copyright holder.
+   Automated crawling or bulk collection of this repository for AI-related
+   purposes is expressly forbidden.
+
+4. No Trademark or Endorsement
+   This license does not grant any right to use the name, trademarks, or logos
+   of the copyright holder or of any lottery authority. The Software is not
+   affiliated with, endorsed by, or sponsored by China Welfare Lottery or
+   China Sports Lottery.
+
+5. Disclaimer of Warranty and Limitation of Liability
+   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+   IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+   FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+   AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+   LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+   FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+   DEALINGS IN THE SOFTWARE.
+
+--------------------------------------------------------------------------------
+
+Note: Because of the non-commercial restriction (Section 2) and the AI
+crawling/training restriction (Section 3), this license is a source-available
+license and does NOT conform to the Open Source Initiative (OSI) definition of
+open source. For commercial licensing or AI-related usage, please contact the
+copyright holder for written permission.

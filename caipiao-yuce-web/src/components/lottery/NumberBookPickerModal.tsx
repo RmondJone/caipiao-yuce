@@ -19,7 +19,6 @@ const PICKER_PAGE_SIZE = 10;
 
 // 注释：从号码簿选择号码的弹窗组件
 // 时间：2026/12/30 16:00
-// 作者：郭翰林
 export function NumberBookPickerModal({ open, lotteryType, onClose, onSelect }: NumberBookPickerModalProps) {
   const { showToast } = useToast();
   const [list, setList] = useState<UserNumberItem[]>([]);
@@ -30,7 +29,6 @@ export function NumberBookPickerModal({ open, lotteryType, onClose, onSelect }: 
 
   // 注释：加载当前彩种的号码簿数据
   // 时间：2026/12/30 16:00
-  // 作者：郭翰林
   async function loadList(pageNo: number) {
     setLoading(true);
     try {
@@ -63,7 +61,6 @@ export function NumberBookPickerModal({ open, lotteryType, onClose, onSelect }: 
 
   // 注释：选择某一条号码并关闭弹窗
   // 时间：2026/12/30 16:00
-  // 作者：郭翰林
   function handleChoose(item: UserNumberItem) {
     onSelect(item);
     onClose();
@@ -75,7 +72,6 @@ export function NumberBookPickerModal({ open, lotteryType, onClose, onSelect }: 
 
   // 注释：渲染单条号码簿记录
   // 时间：2026/12/30 16:00
-  // 作者：郭翰林
   function renderItem(item: UserNumberItem) {
     const frontTone = resolveBallTone(item.lotteryType, 'front');
     const backTone = resolveBallTone(item.lotteryType, 'back');
@@ -114,7 +110,6 @@ export function NumberBookPickerModal({ open, lotteryType, onClose, onSelect }: 
 
   // 注释：渲染弹窗底部分页条
   // 时间：2026/12/30 16:00
-  // 作者：郭翰林
   function renderPagination() {
     if (totalPages <= 1) {
       return null;

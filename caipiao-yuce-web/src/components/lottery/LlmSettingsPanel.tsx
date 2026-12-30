@@ -18,7 +18,6 @@ const EMPTY_FORM: ProviderFormState = { baseUrl: '', modelName: '', apiKey: '' }
 
 // 注释：大模型自由接入配置面板
 // 时间：2026/12/30 10:00
-// 作者：郭翰林
 export function LlmSettingsPanel() {
   const { showToast } = useToast();
   const [loading, setLoading] = useState<boolean>(true);
@@ -39,7 +38,6 @@ export function LlmSettingsPanel() {
 
   // 注释：加载大模型配置总览
   // 时间：2026/12/30 10:00
-  // 作者：郭翰林
   async function loadProviders(preferProvider?: string) {
     setLoading(true);
     try {
@@ -75,7 +73,6 @@ export function LlmSettingsPanel() {
 
   // 注释：切换当前编辑的厂商并回填表单
   // 时间：2026/12/30 10:00
-  // 作者：郭翰林
   function handleSelectProvider(provider: LlmProviderItem) {
     setSelectedProvider(provider.provider);
     setForm({
@@ -88,7 +85,6 @@ export function LlmSettingsPanel() {
 
   // 注释：保存单项配置
   // 时间：2026/12/30 10:00
-  // 作者：郭翰林
   async function saveConfig(configKey: string, configValue: string, isEncrypted: number) {
     const res = await NetWorkController.saveSystemConfig({
       configKey,
@@ -103,7 +99,6 @@ export function LlmSettingsPanel() {
 
   // 注释：保存当前大模型接入配置
   // 时间：2026/12/30 10:00
-  // 作者：郭翰林
   async function handleSave() {
     if (!currentProvider) {
       return;
@@ -127,7 +122,6 @@ export function LlmSettingsPanel() {
 
   // 注释：切换大模型融合总开关并立即保存生效
   // 时间：2026/12/30 18:00
-  // 作者：郭翰林
   async function handleToggleLlm(checked: boolean) {
     setLlmEnabled(checked);
     setTogglingLlm(true);
@@ -144,7 +138,6 @@ export function LlmSettingsPanel() {
 
   // 注释：切换默认调用厂商并立即保存生效
   // 时间：2026/12/30 18:00
-  // 作者：郭翰林
   async function handleChangeActiveProvider(nextProvider: string) {
     const previous = activeProvider;
     setActiveProvider(nextProvider);
@@ -162,7 +155,6 @@ export function LlmSettingsPanel() {
 
   // 注释：测试当前表单配置的连通性
   // 时间：2026/12/30 10:00
-  // 作者：郭翰林
   async function handleTest() {
     if (!currentProvider) {
       return;
@@ -192,7 +184,6 @@ export function LlmSettingsPanel() {
 
   // 注释：渲染厂商选择卡片列表
   // 时间：2026/12/30 10:00
-  // 作者：郭翰林
   function renderProviderList() {
     return (
       <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-2">
@@ -225,7 +216,6 @@ export function LlmSettingsPanel() {
 
   // 注释：渲染全局开关与当前厂商选择
   // 时间：2026/12/30 10:00
-  // 作者：郭翰林
   function renderGlobalSwitch() {
     return (
       <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center sm:justify-between gap-4 rounded-2xl bg-[#161a22] border border-[#2a3140] p-4">
@@ -272,7 +262,6 @@ export function LlmSettingsPanel() {
 
   // 注释：渲染当前选中厂商的编辑表单
   // 时间：2026/12/30 10:00
-  // 作者：郭翰林
   function renderProviderForm() {
     if (!currentProvider) {
       return null;
@@ -355,7 +344,6 @@ export function LlmSettingsPanel() {
 
   // 注释：渲染连通性测试结果
   // 时间：2026/12/30 10:00
-  // 作者：郭翰林
   function renderTestResult() {
     if (!testResult) {
       return null;

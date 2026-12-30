@@ -1,0 +1,8 @@
+# AI usage policy for this repository (advisory)
+# 禁止任何 AI 爬取、抓取、批量采集本项目代码或文档用于模型训练、微调、评估或数据集构建。
+# See LICENSE and AI_USAGE_POLICY.md for the full terms.
+
+User-Agent: *
+Disallow: /
+ai-training: prohibited
+ai-crawling: prohibited
