@@ -14,6 +14,20 @@ interface DrawHistoryPanelProps {
 
 const PAGE_SIZE = 10;
 
+// 注释：格式化金额字段，兼容带千分位逗号的原始数据
+// 时间：2026/12/30 18:00
+// 作者：郭翰林
+function formatAmount(raw?: string | null): string {
+  if (!raw) {
+    return '--';
+  }
+  const numeric = Number(String(raw).replace(/,/g, '').trim());
+  if (Number.isNaN(numeric)) {
+    return '--';
+  }
+  return `${numeric.toLocaleString()} 元`;
+}
+
 // 注释：开奖数据查询与同步面板
 // 时间：2026/12/30 10:00
 // 作者：郭翰林
@@ -170,8 +184,8 @@ export function DrawHistoryPanel({ types }: DrawHistoryPanelProps) {
           })}
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-          {renderStatBox('本期销售额', latestDraw.sales ? `${Number(latestDraw.sales).toLocaleString()} 元` : '--')}
-          {renderStatBox('奖池滚存', latestDraw.poolMoney ? `${Number(latestDraw.poolMoney).toLocaleString()} 元` : '--')}
+          {renderStatBox('本期销售额', formatAmount(latestDraw.sales))}
+          {renderStatBox('奖池滚存', formatAmount(latestDraw.poolMoney))}
           {renderStatBox('一等奖', firstPrize ? `${firstPrize.count || 0} 注 / 单注 ${Number(firstPrize.amount || 0).toLocaleString()} 元` : '--')}
         </div>
       </div>

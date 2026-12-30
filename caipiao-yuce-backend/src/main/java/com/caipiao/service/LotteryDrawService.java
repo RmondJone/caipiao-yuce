@@ -199,8 +199,8 @@ public class LotteryDrawService {
             draw.setDrawDate(parseDate(node.path("date").asText("")));
             draw.setFrontNumbers(normalizeNumberCsv(node.path("red").asText(""), ","));
             draw.setBackNumbers(normalizeNumberCsv(node.path("blue").asText(""), ","));
-            draw.setSales(trimToNull(node.path("sales").asText("")));
-            draw.setPoolMoney(trimToNull(node.path("poolmoney").asText("")));
+            draw.setSales(normalizeAmount(node.path("sales").asText("")));
+            draw.setPoolMoney(normalizeAmount(node.path("poolmoney").asText("")));
             draw.setPrizeDetail(buildSsqPrizeDetail(node.path("prizegrades")));
             draw.setSource("CWL");
             draws.add(draw);
@@ -259,8 +259,8 @@ public class LotteryDrawService {
             draw.setDrawDate(parseDate(node.path("lotteryDrawTime").asText("")));
             draw.setFrontNumbers(lotteryRuleService.toCsv(front));
             draw.setBackNumbers(lotteryRuleService.toCsv(back));
-            draw.setSales(null);
-            draw.setPoolMoney(trimToNull(node.path("poolBalanceAfterdraw").asText("")));
+            draw.setSales(normalizeAmount(node.path("totalSaleAmount").asText("")));
+            draw.setPoolMoney(normalizeAmount(node.path("poolBalanceAfterdraw").asText("")));
             draw.setPrizeDetail(buildDltPrizeDetail(node.path("prizeLevelList")));
             draw.setSource("SPORTTERY");
             draws.add(draw);
@@ -325,6 +325,15 @@ public class LotteryDrawService {
             return null;
         }
         return value.trim();
+    }
+
+    private String normalizeAmount(String value) {
+        String trimmed = trimToNull(value);
+        if (trimmed == null) {
+            return null;
+        }
+        String cleaned = trimmed.replace(",", "").trim();
+        return cleaned.isEmpty() ? null : cleaned;
     }
 
     private boolean upsert(LotteryDraw incoming) {
