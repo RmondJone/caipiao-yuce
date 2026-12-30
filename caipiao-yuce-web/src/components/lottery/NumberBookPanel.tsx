@@ -106,15 +106,15 @@ export function NumberBookPanel({ types }: NumberBookPanelProps) {
   // 作者：郭翰林
   function renderFilterBar() {
     return (
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2">
+      <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center sm:justify-between gap-2 sm:gap-3">
+        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5 -mx-0.5 px-0.5">
           <button
             type="button"
             onClick={function handleAll() {
               setFilterType('');
               setPage(1);
             }}
-            className={`px-4 py-2 rounded-lg text-xs font-medium border ${
+            className={`px-4 py-2 rounded-lg text-xs font-medium border shrink-0 ${
               filterType === '' ? 'bg-rose-600/20 border-rose-500 text-rose-200' : 'bg-[#161a22] border-[#2a3140] text-gray-400'
             }`}
           >
@@ -130,7 +130,7 @@ export function NumberBookPanel({ types }: NumberBookPanelProps) {
                   setFilterType(item.code);
                   setPage(1);
                 }}
-                className={`px-4 py-2 rounded-lg text-xs font-medium border ${
+                className={`px-4 py-2 rounded-lg text-xs font-medium border shrink-0 ${
                   active ? 'bg-rose-600/20 border-rose-500 text-rose-200' : 'bg-[#161a22] border-[#2a3140] text-gray-400'
                 }`}
               >
@@ -139,7 +139,7 @@ export function NumberBookPanel({ types }: NumberBookPanelProps) {
             );
           })}
         </div>
-        <span className="text-xs text-gray-500">共 {total} 组号码</span>
+        <span className="text-xs text-gray-500 shrink-0">共 {total} 组号码</span>
       </div>
     );
   }
@@ -169,7 +169,7 @@ export function NumberBookPanel({ types }: NumberBookPanelProps) {
   function renderItemCard(item: UserNumberItem) {
     const checkResult = checkResults[item.id];
     return (
-      <div key={item.id} className="rounded-2xl bg-[#161a22] border border-[#2a3140] p-4 space-y-3">
+      <div key={item.id} className="rounded-2xl bg-[#161a22] border border-[#2a3140] p-3 sm:p-4 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
           <div className="flex items-center gap-2">
             <span className="px-2 py-0.5 rounded bg-rose-500/15 text-rose-300 font-medium">{item.lotteryTypeName}</span>
@@ -184,14 +184,14 @@ export function NumberBookPanel({ types }: NumberBookPanelProps) {
             {checkResult.lotteryTypeName} 第 {checkResult.issue} 期：{checkResult.won ? `中得 ${checkResult.prizeLevel}` : '未中奖'}（命中 {checkResult.matchedFrontCount}+{checkResult.matchedBackCount}）
           </div>
         )}
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={function handleCheck() {
               handleCheckRow(item);
             }}
             disabled={checkingId === item.id}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs bg-[#0f131b] border border-[#2a3140] text-gray-200 hover:border-amber-500/60 hover:text-amber-200 disabled:opacity-50"
+            className="inline-flex items-center justify-center gap-1.5 px-3 py-2 sm:py-1.5 rounded-lg text-xs bg-[#0f131b] border border-[#2a3140] text-gray-200 hover:border-amber-500/60 hover:text-amber-200 disabled:opacity-50 active:scale-[0.98]"
           >
             {checkingId === item.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <SearchCheck className="w-3.5 h-3.5" />}
             查询中奖
@@ -201,7 +201,7 @@ export function NumberBookPanel({ types }: NumberBookPanelProps) {
             onClick={function handleDeleteClick() {
               handleDelete(item.id);
             }}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs bg-[#0f131b] border border-[#2a3140] text-gray-400 hover:border-rose-500/60 hover:text-rose-300"
+            className="inline-flex items-center justify-center gap-1.5 px-3 py-2 sm:py-1.5 rounded-lg text-xs bg-[#0f131b] border border-[#2a3140] text-gray-400 hover:border-rose-500/60 hover:text-rose-300 active:scale-[0.98]"
           >
             <Trash2 className="w-3.5 h-3.5" />
             删除
@@ -226,7 +226,7 @@ export function NumberBookPanel({ types }: NumberBookPanelProps) {
           onClick={function handlePrev() {
             setPage(page - 1);
           }}
-          className="px-3 py-1.5 rounded-lg bg-[#11151d] border border-[#2a3140] text-gray-300 disabled:opacity-40"
+          className="px-4 py-2 rounded-lg bg-[#11151d] border border-[#2a3140] text-gray-300 disabled:opacity-40"
         >
           上一页
         </button>
@@ -237,7 +237,7 @@ export function NumberBookPanel({ types }: NumberBookPanelProps) {
           onClick={function handleNext() {
             setPage(page + 1);
           }}
-          className="px-3 py-1.5 rounded-lg bg-[#11151d] border border-[#2a3140] text-gray-300 disabled:opacity-40"
+          className="px-4 py-2 rounded-lg bg-[#11151d] border border-[#2a3140] text-gray-300 disabled:opacity-40"
         >
           下一页
         </button>

@@ -95,7 +95,7 @@ export function PredictionPanel({ types }: PredictionPanelProps) {
   function renderToolbar() {
     return (
       <div className="rounded-2xl bg-[#161a22] border border-[#2a3140] p-4 space-y-4">
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="grid grid-cols-2 sm:flex sm:flex-wrap sm:items-center gap-2">
           {types.map(function renderTypeButton(item) {
             const active = item.code === selectedType;
             return (
@@ -106,7 +106,7 @@ export function PredictionPanel({ types }: PredictionPanelProps) {
                   setSelectedType(item.code);
                   setHistoryPage(1);
                 }}
-                className={`px-4 py-2 rounded-lg text-sm font-medium border transition-all ${
+                className={`px-4 py-2 rounded-lg text-sm font-medium border transition-all active:scale-[0.98] ${
                   active ? 'bg-rose-600/20 border-rose-500 text-rose-200' : 'bg-[#0f131b] border-[#2a3140] text-gray-400 hover:text-white'
                 }`}
               >
@@ -115,17 +115,18 @@ export function PredictionPanel({ types }: PredictionPanelProps) {
             );
           })}
         </div>
-        <div className="flex flex-wrap items-end gap-4">
-          <div>
+        <div className="grid grid-cols-2 sm:flex sm:flex-wrap sm:items-end gap-3 sm:gap-4">
+          <div className="col-span-2 sm:col-span-1">
             <label className="block text-[11px] text-gray-500 mb-1">目标期号 (可选，默认自动推算下期)</label>
             <input
               type="text"
+              inputMode="numeric"
               value={targetIssue}
               onChange={function handleChange(e) {
                 setTargetIssue(e.target.value.replace(/\D/g, '').slice(0, 7));
               }}
               placeholder="如 2026151"
-              className="w-40 bg-[#0f131b] border border-[#2a3140] focus:border-rose-500 rounded-lg px-3 py-2 text-sm text-white placeholder-gray-600 focus:outline-none"
+              className="w-full sm:w-40 bg-[#0f131b] border border-[#2a3140] focus:border-rose-500 rounded-lg px-3 py-2.5 sm:py-2 text-base sm:text-sm text-white placeholder-gray-600 focus:outline-none"
             />
           </div>
           <div>
@@ -135,14 +136,14 @@ export function PredictionPanel({ types }: PredictionPanelProps) {
               onChange={function handleCountChange(e) {
                 setCandidateCount(Number(e.target.value));
               }}
-              className="bg-[#0f131b] border border-[#2a3140] focus:border-rose-500 rounded-lg px-3 py-2 text-sm text-white focus:outline-none"
+              className="w-full sm:w-auto bg-[#0f131b] border border-[#2a3140] focus:border-rose-500 rounded-lg px-3 py-2.5 sm:py-2 text-base sm:text-sm text-white focus:outline-none"
             >
               {[3, 5, 8, 10].map(function renderOption(count) {
                 return <option key={count} value={count}>{count} 注</option>;
               })}
             </select>
           </div>
-          <label className="inline-flex items-center gap-2 text-xs text-gray-300 pb-2 cursor-pointer">
+          <label className="col-span-2 sm:col-span-1 inline-flex items-center gap-2 text-xs text-gray-300 sm:pb-2 cursor-pointer self-center">
             <input
               type="checkbox"
               checked={includeLlm}
@@ -157,7 +158,7 @@ export function PredictionPanel({ types }: PredictionPanelProps) {
             type="button"
             onClick={handleGenerate}
             disabled={generating}
-            className="ml-auto inline-flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-semibold bg-gradient-to-r from-rose-600 to-amber-500 text-white hover:opacity-90 disabled:opacity-50"
+            className="col-span-2 sm:col-span-1 sm:ml-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg text-sm font-semibold bg-gradient-to-r from-rose-600 to-amber-500 text-white hover:opacity-90 disabled:opacity-50 active:scale-[0.99]"
           >
             {generating ? <Loader2 className="w-4 h-4 animate-spin" /> : <Wand2 className="w-4 h-4" />}
             {generating ? '正在分析历史数据...' : '生成下期预测'}
@@ -196,7 +197,7 @@ export function PredictionPanel({ types }: PredictionPanelProps) {
     }
     return (
       <div className="space-y-4">
-        <div className="rounded-2xl bg-gradient-to-br from-[#221826] via-[#161a22] to-[#161a22] border border-rose-500/30 p-5 space-y-4">
+        <div className="rounded-2xl bg-gradient-to-br from-[#221826] via-[#161a22] to-[#161a22] border border-rose-500/30 p-4 sm:p-5 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="text-base font-bold text-white flex items-center gap-2">
               <Sparkles className="w-4 h-4 text-amber-400" />
@@ -393,7 +394,7 @@ export function PredictionPanel({ types }: PredictionPanelProps) {
               onClick={function handlePrev() {
                 setHistoryPage(historyPage - 1);
               }}
-              className="px-3 py-1.5 rounded-lg bg-[#11151d] border border-[#2a3140] text-gray-300 disabled:opacity-40"
+              className="px-4 py-2 rounded-lg bg-[#11151d] border border-[#2a3140] text-gray-300 disabled:opacity-40"
             >
               上一页
             </button>
@@ -404,7 +405,7 @@ export function PredictionPanel({ types }: PredictionPanelProps) {
               onClick={function handleNext() {
                 setHistoryPage(historyPage + 1);
               }}
-              className="px-3 py-1.5 rounded-lg bg-[#11151d] border border-[#2a3140] text-gray-300 disabled:opacity-40"
+              className="px-4 py-2 rounded-lg bg-[#11151d] border border-[#2a3140] text-gray-300 disabled:opacity-40"
             >
               下一页
             </button>

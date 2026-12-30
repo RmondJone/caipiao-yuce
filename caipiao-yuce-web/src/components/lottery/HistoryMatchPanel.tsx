@@ -1,13 +1,15 @@
 'use client';
 
 import React, { useState } from 'react';
-import { BarChart3, Loader2 } from 'lucide-react';
+import { BarChart3, BookOpen, Loader2 } from 'lucide-react';
 import { NetWorkController } from '@/lib/axios/NetWorkController';
 import { useToast } from '@/components/common/ToastProvider';
 import type { LotteryTypeMeta } from '@/lib/modules/lottery/models/response/lotteryType.response';
+import type { UserNumberItem } from '@/lib/modules/number/models/response/userNumber.response';
 import type { MatchHistoryResponse, MatchRecordItem } from '@/lib/modules/match/models/response/matchHistory.response';
 import { NumberBall, resolveBallTone } from './NumberBall';
 import { NumberPicker } from './NumberPicker';
+import { NumberBookPickerModal } from './NumberBookPickerModal';
 
 interface HistoryMatchPanelProps {
   types: LotteryTypeMeta[];
@@ -26,6 +28,7 @@ export function HistoryMatchPanel({ types }: HistoryMatchPanelProps) {
   const [minBackMatch, setMinBackMatch] = useState<number>(0);
   const [matching, setMatching] = useState<boolean>(false);
   const [result, setResult] = useState<MatchHistoryResponse | null>(null);
+  const [pickerOpen, setPickerOpen] = useState<boolean>(false);
 
   const currentType = types.find(function matchType(item) {
     return item.code === selectedType;
@@ -39,6 +42,17 @@ export function HistoryMatchPanel({ types }: HistoryMatchPanelProps) {
     setFrontNumbers([]);
     setBackNumbers([]);
     setResult(null);
+  }
+
+  // 注释：从号码簿导入选中的号码
+  // 时间：2026/12/30 16:00
+  // 作者：郭翰林
+  function handleImportFromBook(item: UserNumberItem) {
+    setSelectedType(item.lotteryType);
+    setFrontNumbers([...item.frontNumbers]);
+    setBackNumbers([...item.backNumbers]);
+    setResult(null);
+    showToast(`已从号码簿导入${item.note ? `「${item.note}」` : '号码'}`, 'success');
   }
 
   // 注释：提交历史匹配查询
@@ -103,17 +117,18 @@ export function HistoryMatchPanel({ types }: HistoryMatchPanelProps) {
   // 作者：郭翰林
   function renderOptions() {
     return (
-      <div className="flex flex-wrap items-end gap-4">
-        <div>
+      <div className="grid grid-cols-2 sm:flex sm:flex-wrap sm:items-end gap-3 sm:gap-4">
+        <div className="col-span-2 sm:col-span-1">
           <label className="block text-[11px] text-gray-500 mb-1">匹配最近 N 期 (0 表示全部历史)</label>
           <input
             type="number"
+            inputMode="numeric"
             min={0}
             value={lastN}
             onChange={function handleLastN(e) {
               setLastN(e.target.value);
             }}
-            className="w-36 bg-[#0f131b] border border-[#2a3140] focus:border-rose-500 rounded-lg px-3 py-2 text-sm text-white focus:outline-none"
+            className="w-full sm:w-36 bg-[#0f131b] border border-[#2a3140] focus:border-rose-500 rounded-lg px-3 py-2.5 sm:py-2 text-base sm:text-sm text-white focus:outline-none"
           />
         </div>
         <div>
@@ -123,7 +138,7 @@ export function HistoryMatchPanel({ types }: HistoryMatchPanelProps) {
             onChange={function handleMinFront(e) {
               setMinFrontMatch(Number(e.target.value));
             }}
-            className="bg-[#0f131b] border border-[#2a3140] focus:border-rose-500 rounded-lg px-3 py-2 text-sm text-white focus:outline-none"
+            className="w-full sm:w-auto bg-[#0f131b] border border-[#2a3140] focus:border-rose-500 rounded-lg px-3 py-2.5 sm:py-2 text-base sm:text-sm text-white focus:outline-none"
           >
             {Array.from({ length: currentType.frontCount + 1 }, function build(_, index) {
               return index;
@@ -139,7 +154,7 @@ export function HistoryMatchPanel({ types }: HistoryMatchPanelProps) {
             onChange={function handleMinBack(e) {
               setMinBackMatch(Number(e.target.value));
             }}
-            className="bg-[#0f131b] border border-[#2a3140] focus:border-rose-500 rounded-lg px-3 py-2 text-sm text-white focus:outline-none"
+            className="w-full sm:w-auto bg-[#0f131b] border border-[#2a3140] focus:border-rose-500 rounded-lg px-3 py-2.5 sm:py-2 text-base sm:text-sm text-white focus:outline-none"
           >
             {Array.from({ length: currentType.backCount + 1 }, function build(_, index) {
               return index;
@@ -152,10 +167,31 @@ export function HistoryMatchPanel({ types }: HistoryMatchPanelProps) {
           type="button"
           onClick={handleMatch}
           disabled={matching}
-          className="ml-auto inline-flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-semibold bg-gradient-to-r from-rose-600 to-amber-500 text-white hover:opacity-90 disabled:opacity-50"
+          className="col-span-2 sm:col-span-1 sm:ml-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg text-sm font-semibold bg-gradient-to-r from-rose-600 to-amber-500 text-white hover:opacity-90 disabled:opacity-50 active:scale-[0.99]"
         >
           {matching ? <Loader2 className="w-4 h-4 animate-spin" /> : <BarChart3 className="w-4 h-4" />}
           {matching ? '正在比对历史...' : '开始历史匹配'}
+        </button>
+      </div>
+    );
+  }
+
+  // 注释：渲染号码簿导入入口
+  // 时间：2026/12/30 16:00
+  // 作者：郭翰林
+  function renderBookImportBar() {
+    return (
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-[11px] text-gray-500">可手动选号，或从号码簿一键导入已保存的号码组合</p>
+        <button
+          type="button"
+          onClick={function handleOpenPicker() {
+            setPickerOpen(true);
+          }}
+          className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg text-xs font-medium bg-[#0f131b] border border-[#2a3140] text-amber-200 hover:border-amber-500/60 active:scale-[0.99]"
+        >
+          <BookOpen className="w-3.5 h-3.5" />
+          从号码簿选择
         </button>
       </div>
     );
@@ -241,12 +277,12 @@ export function HistoryMatchPanel({ types }: HistoryMatchPanelProps) {
   function renderRecords(resultData: MatchHistoryResponse) {
     return (
       <div className="rounded-2xl bg-[#161a22] border border-[#2a3140] overflow-hidden">
-        <div className="px-4 py-3 border-b border-[#2a3140] flex items-center justify-between">
+        <div className="px-4 py-3 border-b border-[#2a3140] flex flex-wrap items-center justify-between gap-2">
           <h3 className="text-sm font-semibold text-white">匹配明细（最多展示 200 条，按命中个数降序）</h3>
           <span className="text-xs text-gray-500">共 {resultData.matchedCount} 条</span>
         </div>
         {resultData.records.length === 0 ? (
-          <div className="p-6 text-center text-xs text-gray-500">没有满足条件的历史记</div>
+          <div className="p-6 text-center text-xs text-gray-500">没有满足条件的历史记录</div>
         ) : (
           <div className="divide-y divide-[#202632]">
             {resultData.records.map(function renderRecord(record) {
@@ -275,9 +311,10 @@ export function HistoryMatchPanel({ types }: HistoryMatchPanelProps) {
   }
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4 sm:space-y-5">
       {renderTypeBar()}
-      <div className="rounded-2xl bg-[#161a22] border border-[#2a3140] p-5 space-y-4">
+      <div className="rounded-2xl bg-[#161a22] border border-[#2a3140] p-4 sm:p-5 space-y-4">
+        {renderBookImportBar()}
         <NumberPicker
           lotteryType={currentType}
           frontNumbers={frontNumbers}
@@ -297,6 +334,14 @@ export function HistoryMatchPanel({ types }: HistoryMatchPanelProps) {
           {renderRecords(result)}
         </>
       )}
+      <NumberBookPickerModal
+        open={pickerOpen}
+        lotteryType={currentType}
+        onClose={function handleClosePicker() {
+          setPickerOpen(false);
+        }}
+        onSelect={handleImportFromBook}
+      />
     </div>
   );
 }

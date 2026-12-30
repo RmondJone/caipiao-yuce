@@ -237,7 +237,7 @@ export function AccountSecurityPanel() {
   // 作者：郭翰林
   function renderCredentialForm() {
     return (
-      <form onSubmit={handleUpdateCredentials} className="rounded-2xl bg-[#161a22] border border-[#2a3140] p-5 space-y-4">
+      <form onSubmit={handleUpdateCredentials} className="rounded-2xl bg-[#161a22] border border-[#2a3140] p-4 sm:p-5 space-y-4">
         <h3 className="text-sm font-semibold text-white flex items-center gap-2">
           <KeyRound className="w-4 h-4 text-amber-400" />
           修改用户名与登录密码
@@ -252,7 +252,7 @@ export function AccountSecurityPanel() {
         <button
           type="submit"
           disabled={updating}
-          className="inline-flex items-center gap-2 px-5 py-2 rounded-lg text-sm font-semibold bg-gradient-to-r from-rose-600 to-amber-500 text-white hover:opacity-90 disabled:opacity-50"
+          className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 sm:py-2 rounded-lg text-sm font-semibold bg-gradient-to-r from-rose-600 to-amber-500 text-white hover:opacity-90 disabled:opacity-50 active:scale-[0.99]"
         >
           {updating ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
           {updating ? '正在更新...' : '保存账户凭证'}
@@ -343,7 +343,7 @@ export function AccountSecurityPanel() {
       );
     }
     return (
-      <form onSubmit={handleSetup2Fa} className="rounded-2xl bg-[#161a22] border border-[#2a3140] p-5 space-y-4">
+      <form onSubmit={handleSetup2Fa} className="rounded-2xl bg-[#161a22] border border-[#2a3140] p-4 sm:p-5 space-y-4">
         <h3 className="text-sm font-semibold text-white flex items-center gap-2">
           <QrCode className="w-4 h-4 text-sky-400" />
           开启 TOTP 2FA 双重认证
@@ -374,7 +374,7 @@ export function AccountSecurityPanel() {
       return null;
     }
     return (
-      <form onSubmit={handleDisable2Fa} className="rounded-2xl bg-[#161a22] border border-[#2a3140] p-5 space-y-4">
+      <form onSubmit={handleDisable2Fa} className="rounded-2xl bg-[#161a22] border border-[#2a3140] p-4 sm:p-5 space-y-4">
         <h3 className="text-sm font-semibold text-white flex items-center gap-2">
           <ShieldOff className="w-4 h-4 text-rose-400" />
           关闭 TOTP 2FA 双重认证

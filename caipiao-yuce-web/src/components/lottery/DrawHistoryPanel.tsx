@@ -92,8 +92,8 @@ export function DrawHistoryPanel({ types }: DrawHistoryPanelProps) {
   // 作者：郭翰林
   function renderToolbar() {
     return (
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2">
+      <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center sm:justify-between gap-3">
+        <div className="grid grid-cols-2 sm:flex sm:items-center gap-2">
           {types.map(function renderTypeButton(item) {
             const active = item.code === selectedType;
             return (
@@ -104,7 +104,7 @@ export function DrawHistoryPanel({ types }: DrawHistoryPanelProps) {
                   setSelectedType(item.code);
                   setPage(1);
                 }}
-                className={`px-4 py-2 rounded-lg text-sm font-medium border transition-all ${
+                className={`px-4 py-2 rounded-lg text-sm font-medium border transition-all active:scale-[0.98] ${
                   active
                     ? 'bg-rose-600/20 border-rose-500 text-rose-200'
                     : 'bg-[#161a22] border-[#2a3140] text-gray-400 hover:text-white'
@@ -119,7 +119,7 @@ export function DrawHistoryPanel({ types }: DrawHistoryPanelProps) {
           type="button"
           onClick={handleSync}
           disabled={syncing}
-          className="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium bg-gradient-to-r from-rose-600 to-amber-500 text-white hover:opacity-90 disabled:opacity-50"
+          className="inline-flex items-center justify-center gap-2 px-4 py-2.5 sm:py-2 rounded-lg text-sm font-medium bg-gradient-to-r from-rose-600 to-amber-500 text-white hover:opacity-90 disabled:opacity-50 active:scale-[0.99]"
         >
           <RefreshCw className={`w-4 h-4 ${syncing ? 'animate-spin' : ''}`} />
           {syncing ? '正在同步最新开奖...' : '同步最新开奖'}
@@ -147,7 +147,7 @@ export function DrawHistoryPanel({ types }: DrawHistoryPanelProps) {
       return item.level.indexOf('一等奖') >= 0 && item.level.indexOf('追加') < 0;
     });
     return (
-      <div className="rounded-2xl bg-gradient-to-br from-[#1d1826] via-[#161a22] to-[#161a22] border border-amber-500/30 p-5 space-y-4">
+      <div className="rounded-2xl bg-gradient-to-br from-[#1d1826] via-[#161a22] to-[#161a22] border border-amber-500/30 p-4 sm:p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <span className="px-2 py-0.5 rounded-md bg-amber-500/15 text-amber-300 text-[11px] font-medium">最新开奖</span>
@@ -193,12 +193,29 @@ export function DrawHistoryPanel({ types }: DrawHistoryPanelProps) {
     );
   }
 
+  // 注释：渲染单期开奖号码球行
+  // 时间：2026/12/30 16:00
+  // 作者：郭翰林
+  function renderDrawBalls(draw: LotteryDraw, size: 'sm' | 'md' = 'sm') {
+    const frontTone = resolveBallTone(draw.lotteryType, 'front');
+    const backTone = resolveBallTone(draw.lotteryType, 'back');
+    return (
+      <div className="flex flex-wrap items-center gap-1.5">
+        {draw.frontNumbers.map(function renderFront(num) {
+          return <NumberBall key={`f-${draw.issue}-${num}`} number={num} tone={frontTone} size={size} />;
+        })}
+        <span className="text-gray-600">+</span>
+        {draw.backNumbers.map(function renderBack(num) {
+          return <NumberBall key={`b-${draw.issue}-${num}`} number={num} tone={backTone} size={size} />;
+        })}
+      </div>
+    );
+  }
+
   // 注释：渲染历史开奖表格
   // 时间：2026/12/30 10:00
   // 作者：郭翰林
   function renderHistoryTable() {
-    const frontTone = resolveBallTone(selectedType, 'front');
-    const backTone = resolveBallTone(selectedType, 'back');
     return (
       <div className="rounded-2xl bg-[#161a22] border border-[#2a3140] overflow-hidden">
         <div className="px-4 py-3 border-b border-[#2a3140] flex items-center justify-between">
@@ -210,40 +227,54 @@ export function DrawHistoryPanel({ types }: DrawHistoryPanelProps) {
         ) : drawList.length === 0 ? (
           <div className="p-8 text-center text-sm text-gray-500">暂无历史开奖记录，请先同步数据</div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-xs">
-              <thead>
-                <tr className="text-gray-500 border-b border-[#2a3140] bg-[#11151d]">
-                  <th className="text-left px-4 py-3 font-medium">期号</th>
-                  <th className="text-left px-4 py-3 font-medium">开奖日期</th>
-                  <th className="text-left px-4 py-3 font-medium">开奖号码</th>
-                </tr>
-              </thead>
-              <tbody>
-                {drawList.map(function renderRow(draw) {
-                  return (
-                    <tr key={`${draw.lotteryType}-${draw.issue}`} className="border-b border-[#202632] last:border-0 hover:bg-[#1a1f2b]">
-                      <td className="px-4 py-3 font-mono text-gray-200 whitespace-nowrap">{draw.issue}</td>
-                      <td className="px-4 py-3 text-gray-400 whitespace-nowrap">{draw.drawDate || '--'}</td>
-                      <td className="px-4 py-3">
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          {draw.frontNumbers.map(function renderFront(num) {
-                            return <NumberBall key={`f-${draw.issue}-${num}`} number={num} tone={frontTone} size="sm" />;
-                          })}
-                          <span className="text-gray-600">+</span>
-                          {draw.backNumbers.map(function renderBack(num) {
-                            return <NumberBall key={`b-${draw.issue}-${num}`} number={num} tone={backTone} size="sm" />;
-                          })}
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+          <>
+            {renderMobileCardList()}
+            <div className="hidden sm:block overflow-x-auto">
+              <table className="w-full text-xs">
+                <thead>
+                  <tr className="text-gray-500 border-b border-[#2a3140] bg-[#11151d]">
+                    <th className="text-left px-4 py-3 font-medium">期号</th>
+                    <th className="text-left px-4 py-3 font-medium">开奖日期</th>
+                    <th className="text-left px-4 py-3 font-medium">开奖号码</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {drawList.map(function renderRow(draw) {
+                    return (
+                      <tr key={`${draw.lotteryType}-${draw.issue}`} className="border-b border-[#202632] last:border-0 hover:bg-[#1a1f2b]">
+                        <td className="px-4 py-3 font-mono text-gray-200 whitespace-nowrap">{draw.issue}</td>
+                        <td className="px-4 py-3 text-gray-400 whitespace-nowrap">{draw.drawDate || '--'}</td>
+                        <td className="px-4 py-3">{renderDrawBalls(draw, 'sm')}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </>
         )}
         {renderPagination()}
+      </div>
+    );
+  }
+
+  // 注释：渲染移动端历史开奖卡片列表
+  // 时间：2026/12/30 16:00
+  // 作者：郭翰林
+  function renderMobileCardList() {
+    return (
+      <div className="sm:hidden divide-y divide-[#202632]">
+        {drawList.map(function renderCard(draw) {
+          return (
+            <div key={`m-${draw.lotteryType}-${draw.issue}`} className="px-3 py-3 space-y-2">
+              <div className="flex items-center justify-between gap-2 text-xs">
+                <span className="font-mono text-gray-200">第 {draw.issue} 期</span>
+                <span className="text-gray-500">{draw.drawDate || '--'}</span>
+              </div>
+              {renderDrawBalls(draw, 'sm')}
+            </div>
+          );
+        })}
       </div>
     );
   }
@@ -263,7 +294,7 @@ export function DrawHistoryPanel({ types }: DrawHistoryPanelProps) {
           onClick={function handlePrev() {
             setPage(page - 1);
           }}
-          className="px-3 py-1.5 rounded-lg bg-[#11151d] border border-[#2a3140] text-gray-300 disabled:opacity-40"
+          className="px-4 py-2 rounded-lg bg-[#11151d] border border-[#2a3140] text-gray-300 disabled:opacity-40"
         >
           上一页
         </button>
@@ -276,7 +307,7 @@ export function DrawHistoryPanel({ types }: DrawHistoryPanelProps) {
           onClick={function handleNext() {
             setPage(page + 1);
           }}
-          className="px-3 py-1.5 rounded-lg bg-[#11151d] border border-[#2a3140] text-gray-300 disabled:opacity-40"
+          className="px-4 py-2 rounded-lg bg-[#11151d] border border-[#2a3140] text-gray-300 disabled:opacity-40"
         >
           下一页
         </button>

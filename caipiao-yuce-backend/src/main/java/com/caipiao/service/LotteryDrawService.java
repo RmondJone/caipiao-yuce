@@ -103,7 +103,8 @@ public class LotteryDrawService {
                         updated++;
                     }
                 }
-                if (pageDraws.size() < 100) {
+                // 福彩官网接口不支持分页，一次返回全量数据
+                if (type == LotteryType.SSQ || pageDraws.size() < 100) {
                     break;
                 }
             }
@@ -154,7 +155,8 @@ public class LotteryDrawService {
 
     private List<LotteryDraw> fetchPage(LotteryType type, int pageNo) throws Exception {
         if (type == LotteryType.SSQ) {
-            String url = ssqUrl + "?name=ssq&issueCount=100&pageNo=" + pageNo + "&pageSize=100";
+            // 不传 issueCount，否则官网只返回最近 100 期；该接口忽略 pageNo/pageSize，一次返回全部可用历史
+            String url = ssqUrl + "?name=ssq";
             String body = executeGet(url, "https://www.cwl.gov.cn/");
             return parseSsqPage(body);
         }

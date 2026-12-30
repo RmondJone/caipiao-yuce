@@ -241,7 +241,7 @@ export function LlmSettingsPanel() {
       return null;
     }
     return (
-      <div className="rounded-2xl bg-[#161a22] border border-[#2a3140] p-5 space-y-4">
+      <div className="rounded-2xl bg-[#161a22] border border-[#2a3140] p-4 sm:p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="text-sm font-semibold text-white">
             编辑 {currentProvider.displayName} 接入参数
@@ -292,12 +292,12 @@ export function LlmSettingsPanel() {
           </div>
         </div>
         {renderTestResult()}
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="grid grid-cols-1 sm:flex sm:flex-wrap sm:items-center gap-2 sm:gap-3">
           <button
             type="button"
             onClick={handleTest}
             disabled={testing}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium bg-[#0f131b] border border-[#2a3140] text-gray-200 hover:border-sky-500/60 hover:text-sky-200 disabled:opacity-50"
+            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 sm:py-2 rounded-lg text-sm font-medium bg-[#0f131b] border border-[#2a3140] text-gray-200 hover:border-sky-500/60 hover:text-sky-200 disabled:opacity-50 active:scale-[0.99]"
           >
             {testing ? <Loader2 className="w-4 h-4 animate-spin" /> : <Activity className="w-4 h-4" />}
             {testing ? '正在测试连通性...' : '测试连通性'}
@@ -306,7 +306,7 @@ export function LlmSettingsPanel() {
             type="button"
             onClick={handleSave}
             disabled={saving}
-            className="inline-flex items-center gap-2 px-5 py-2 rounded-lg text-sm font-semibold bg-gradient-to-r from-rose-600 to-amber-500 text-white hover:opacity-90 disabled:opacity-50"
+            className="inline-flex items-center justify-center gap-2 px-5 py-2.5 sm:py-2 rounded-lg text-sm font-semibold bg-gradient-to-r from-rose-600 to-amber-500 text-white hover:opacity-90 disabled:opacity-50 active:scale-[0.99]"
           >
             {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
             {saving ? '正在保存...' : '保存配置'}

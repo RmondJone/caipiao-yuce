@@ -67,7 +67,7 @@ export function NumberPicker({ lotteryType, frontNumbers, backNumbers, onChange,
             已选 {selected.length}/{count}
           </span>
         </div>
-        <div className="grid grid-cols-7 sm:grid-cols-9 md:grid-cols-12 gap-1.5">
+        <div className="grid grid-cols-7 sm:grid-cols-9 md:grid-cols-12 gap-1.5 sm:gap-2">
           {numbers.map(function renderNumber(num) {
             const isSelected = selected.includes(num);
             return (
@@ -78,7 +78,7 @@ export function NumberPicker({ lotteryType, frontNumbers, backNumbers, onChange,
                 onClick={function handleClick() {
                   handleToggle(area, num);
                 }}
-                className={`h-9 rounded-lg text-xs font-mono font-semibold border transition-all ${
+                className={`h-10 sm:h-9 rounded-lg text-sm sm:text-xs font-mono font-semibold border transition-all active:scale-95 ${
                   isSelected
                     ? `${tone === 'red' ? 'bg-rose-600 border-rose-400 text-white' : tone === 'blue' ? 'bg-blue-600 border-blue-400 text-white' : tone === 'gold' ? 'bg-amber-500 border-amber-300 text-[#2a1700]' : 'bg-violet-600 border-violet-400 text-white'}`
                     : 'bg-[#11151d] border-[#2a3140] text-gray-400 hover:border-gray-500 hover:text-gray-200'
