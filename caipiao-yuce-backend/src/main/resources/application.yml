@@ -98,7 +98,7 @@ caipiao:
   lottery:
     sync:
       enabled: ${LOTTERY_SYNC_ENABLED:true}
-      cron: ${LOTTERY_SYNC_CRON:0 0/30 * * * ?}
+      cron: ${LOTTERY_SYNC_CRON:0 0 22 * * ?}
       max-pages: ${LOTTERY_SYNC_MAX_PAGES:5}
       ssq-url: https://www.cwl.gov.cn/cwl_admin/front/cwlkj/search/kjxx/findDrawNotice
       dlt-url: https://webapi.sporttery.cn/gateway/lottery/getHistoryPageListV1.qry

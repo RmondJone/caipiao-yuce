@@ -19,7 +19,7 @@ public class LotterySyncScheduler {
     @Value("${caipiao.lottery.sync.enabled:true}")
     private boolean syncEnabled;
 
-    @Scheduled(cron = "${caipiao.lottery.sync.cron:0 0/30 * * * ?}")
+    @Scheduled(cron = "${caipiao.lottery.sync.cron:0 0 22 * * ?}")
     public void scheduledSync() {
         if (!syncEnabled) {
             return;

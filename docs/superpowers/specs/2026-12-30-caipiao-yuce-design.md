@@ -47,7 +47,7 @@ caipiao-yuce/
 ### 4.3 在线数据源
 - SSQ：`https://www.cwl.gov.cn/cwl_admin/front/cwlkj/search/kjxx/findDrawNotice?name=ssq&issueCount=100&pageNo={n}&pageSize=100`，需带 `Referer: https://www.cwl.gov.cn/`。解析 `result[].code/date/red/blue/sales/poolmoney/prizegrades`。
 - DLT：`https://webapi.sporttery.cn/gateway/lottery/getHistoryPageListV1.qry?gameNo=85&provinceId=0&pageSize=100&isVerify=1&pageNo={n}`，需带 `Referer: https://static.sporttery.cn/`。解析 `value.list[].lotteryDrawNum/lotteryDrawResult/lotteryDrawTime/prizeLevelList`，期号统一补全为 7 位（如 `26149` → `2026149`）。
-- 同步采用按 `(lottery_type, issue)` 幂等 upsert；支持定时任务（每 30 分钟，可配置开关）与手动触发。同步完成后通过 RabbitMQ 发送通知消息并记录日志。
+- 同步采用按 `(lottery_type, issue)` 幂等 upsert；支持定时任务（每天 22:00，可配置开关）与手动触发。同步完成后通过 RabbitMQ 发送通知消息并记录日志。
 
 ### 4.4 本地预测算法
 基于最近 N 期（默认 100 期）计算：

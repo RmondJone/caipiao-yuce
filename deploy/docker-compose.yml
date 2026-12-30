@@ -86,7 +86,7 @@ services:
       CAIPIAO_AES_KEY: ${CAIPIAO_AES_KEY:-CaipiaoYuceAesMasterKey2026SecureRandomValue}
       CAIPIAO_JWT_SECRET: ${CAIPIAO_JWT_SECRET:-}
       LOTTERY_SYNC_ENABLED: ${LOTTERY_SYNC_ENABLED:-true}
-      LOTTERY_SYNC_CRON: ${LOTTERY_SYNC_CRON:-0 0/30 * * * ?}
+      LOTTERY_SYNC_CRON: ${LOTTERY_SYNC_CRON:-0 0 22 * * ?}
       TZ: Asia/Shanghai
     # 仅容器网络内部可见，由前端反向代理 /api/* 访问
     expose:
