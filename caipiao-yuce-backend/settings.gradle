@@ -1,1 +1,12 @@
+pluginManagement {
+    repositories {
+        // 国内镜像优先，避免直连 plugins.gradle.org / Maven Central 时 TLS 握手失败
+        maven { url = uri("https://maven.aliyun.com/repository/gradle-plugin") }
+        maven { url = uri("https://maven.aliyun.com/repository/public") }
+        maven { url = uri("https://maven.aliyun.com/repository/central") }
+        gradlePluginPortal()
+        mavenCentral()
+    }
+}
+
 rootProject.name = 'caipiao-yuce-backend'
