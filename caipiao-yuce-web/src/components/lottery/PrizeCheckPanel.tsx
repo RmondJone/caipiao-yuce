@@ -1,15 +1,13 @@
 'use client';
 
 import React, { useState } from 'react';
-import { BookmarkPlus, CheckCircle2, Loader2, ScanLine, SearchCheck, XCircle } from 'lucide-react';
+import { BookmarkPlus, CheckCircle2, Loader2, SearchCheck, XCircle } from 'lucide-react';
 import { NetWorkController } from '@/lib/axios/NetWorkController';
 import { useToast } from '@/components/common/ToastProvider';
 import type { LotteryTypeMeta } from '@/lib/modules/lottery/models/response/lotteryType.response';
 import type { PrizeCheckResponse } from '@/lib/modules/prize/models/response/prizeCheck.response';
-import { parseTicketQrContent } from '@/lib/modules/prize/ticketQrParser';
 import { NumberBall, resolveBallTone } from './NumberBall';
 import { NumberPicker } from './NumberPicker';
-import { TicketQrScannerModal } from './TicketQrScannerModal';
 
 interface PrizeCheckPayload {
   lotteryType: string;
@@ -34,8 +32,6 @@ export function PrizeCheckPanel({ types }: PrizeCheckPanelProps) {
   const [checking, setChecking] = useState<boolean>(false);
   const [saving, setSaving] = useState<boolean>(false);
   const [result, setResult] = useState<PrizeCheckResponse | null>(null);
-  const [scanOpen, setScanOpen] = useState<boolean>(false);
-  const [scanInfo, setScanInfo] = useState<string>('');
 
   const currentType = types.find(function matchType(item) {
     return item.code === selectedType;
@@ -48,7 +44,6 @@ export function PrizeCheckPanel({ types }: PrizeCheckPanelProps) {
     setFrontNumbers([]);
     setBackNumbers([]);
     setResult(null);
-    setScanInfo('');
   }
 
   // 注释：执行中奖查询请求
@@ -88,34 +83,6 @@ export function PrizeCheckPanel({ types }: PrizeCheckPanelProps) {
       frontNumbers,
       backNumbers,
     });
-  }
-
-  // 注释：处理扫码识别结果并自动发起中奖查询
-  // 时间：2026/12/30 16:00
-  function handleQrDecode(raw: string): boolean {
-    const parsed = parseTicketQrContent(raw, currentType, types);
-    if (!parsed) {
-      return false;
-    }
-    const targetType = types.find(function matchType(item) {
-      return item.code === parsed.lotteryType;
-    }) || currentType;
-    setSelectedType(targetType.code);
-    setIssue(parsed.issue || '');
-    setFrontNumbers(parsed.frontNumbers);
-    setBackNumbers(parsed.backNumbers);
-    setResult(null);
-    setScanOpen(false);
-    setScanInfo(`已通过扫码识别 ${targetType.displayName}${parsed.issue ? ` 第 ${parsed.issue} 期` : ''}，正在自动核对中奖...`);
-    showToast('扫码识别成功，正在查询是否中奖', 'success');
-    runCheck({
-      lotteryType: targetType.code,
-      typeMeta: targetType,
-      issue: parsed.issue,
-      frontNumbers: parsed.frontNumbers,
-      backNumbers: parsed.backNumbers,
-    });
-    return true;
   }
 
   // 注释：将当前号码保存到号码簿
@@ -279,16 +246,6 @@ export function PrizeCheckPanel({ types }: PrizeCheckPanelProps) {
           <div className="grid grid-cols-1 sm:flex sm:flex-wrap gap-2 w-full sm:w-auto">
             <button
               type="button"
-              onClick={function handleOpenScan() {
-                setScanOpen(true);
-              }}
-              className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg text-sm font-semibold bg-sky-600 hover:bg-sky-500 text-white active:scale-[0.99]"
-            >
-              <ScanLine className="w-4 h-4" />
-              扫码一键查询
-            </button>
-            <button
-              type="button"
               onClick={handleCheck}
               disabled={checking}
               className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg text-sm font-semibold bg-gradient-to-r from-rose-600 to-amber-500 text-white hover:opacity-90 disabled:opacity-50 active:scale-[0.99]"
@@ -307,20 +264,6 @@ export function PrizeCheckPanel({ types }: PrizeCheckPanelProps) {
             </button>
           </div>
         </div>
-        {scanInfo && (
-          <div className="flex items-center justify-between gap-3 rounded-lg bg-sky-500/10 border border-sky-500/30 px-3 py-2 text-xs text-sky-200">
-            <span className="min-w-0 break-words">{scanInfo}</span>
-            <button
-              type="button"
-              onClick={function handleClearScanInfo() {
-                setScanInfo('');
-              }}
-              className="text-sky-300/70 hover:text-sky-200 shrink-0"
-            >
-              知道了
-            </button>
-          </div>
-        )}
         <NumberPicker
           lotteryType={currentType}
           frontNumbers={frontNumbers}
@@ -337,15 +280,6 @@ export function PrizeCheckPanel({ types }: PrizeCheckPanelProps) {
         />
       </div>
       {renderResultCard()}
-      <TicketQrScannerModal
-        open={scanOpen}
-        title="扫码一键查询中奖"
-        hint="将彩票上的二维码对准取景框，识别成功后会自动识别彩种、期号和号码并立即查询是否中奖；桌面端也可从相册选择二维码图片。"
-        onClose={function handleCloseScan() {
-          setScanOpen(false);
-        }}
-        onDecode={handleQrDecode}
-      />
     </div>
   );
 }
