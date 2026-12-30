@@ -1,128 +1,232 @@
-# 彩预测 · Lottery Insight
+<div align="center">
 
-> 彩票开奖为独立随机事件，本项目所有统计分析与预测结果仅用于数据研究与娱乐参考，不构成任何投注建议，请理性购彩。
+# 🎯 彩预测 · Lottery Insight
 
-一个支持 **双色球（SSQ）** 与 **超级大乐透（DLT）** 的开奖数据分析与预测全栈系统：
+**双色球 & 超级大乐透 · 开奖数据分析与智能预测全栈平台**
 
-- **开奖数据**：定时 + 手动在线抓取官方公开开奖数据，按「彩种 + 期号」幂等入库。
-- **号码预测**：本地统计引擎（冷热号、遗漏值、冷热均衡、加权随机）生成多注候选，可选叠加用户自由接入的大模型进行融合分析；LLM 未配置或调用失败时自动降级为本地结果。
-- **中奖查询**：按双色球 / 大乐透官方奖级规则判定指定期号（缺省最新一期）是否中奖。
-- **历史匹配**：将任意号码与往期开奖逐期比对，统计命中组合分布（如 `红球 5 个 + 蓝球 1 个` 共多少期）并列出匹配明细。
-- **号码簿**：保存常用号码，一键查询中奖。
-- **用户登录**：首次初始化唯一管理员、JWT 双令牌 + Redis 会话、滑动续签、登录限流、TOTP 2FA、改密/改名、全局登出（参照 bit_mq 认证体系）。
-- **大模型自由接入**：支持 GLM / DeepSeek / OpenAI / Claude / MiniMax / Kimi / Gemini，每个厂商可独立配置 API Key、Base URL、模型名，支持连通性测试与热更新；自动识别 OpenAI 兼容 / Anthropic 兼容 / Gemini 原生协议。
+[![Java](https://img.shields.io/badge/Java-17-ED8B00?style=flat-square&logo=openjdk&logoColor=white)](https://adoptium.net/)
+[![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.2-6DB33F?style=flat-square&logo=springboot&logoColor=white)](https://spring.io/projects/spring-boot)
+[![Next.js](https://img.shields.io/badge/Next.js-14-000000?style=flat-square&logo=nextdotjs&logoColor=white)](https://nextjs.org/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![MySQL](https://img.shields.io/badge/MySQL-8.0-4479A1?style=flat-square&logo=mysql&logoColor=white)](https://www.mysql.com/)
+[![Redis](https://img.shields.io/badge/Redis-7-DC382D?style=flat-square&logo=redis&logoColor=white)](https://redis.io/)
+[![RabbitMQ](https://img.shields.io/badge/RabbitMQ-3.13-FF6600?style=flat-square&logo=rabbitmq&logoColor=white)](https://www.rabbitmq.com/)
+[![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?style=flat-square&logo=docker&logoColor=white)](https://docs.docker.com/compose/)
 
-## 工程结构
+</div>
 
+> [!WARNING]
+> **理性购彩提示**：彩票开奖属于独立随机事件，本项目所有统计分析与预测结果仅用于数据研究与娱乐参考，**不构成任何投注建议**。请理性购彩，量力而行。
+
+---
+
+## ✨ 项目简介
+
+**彩预测（Lottery Insight）** 是一个面向双色球（SSQ）与超级大乐透（DLT）的开奖数据分析与预测全栈系统。它把「开奖数据同步 → 本地统计建模 → 多厂商大模型融合 → 中奖核验 → 历史匹配」完整串联，开箱即用，也支持自由接入你偏好的大模型。
+
+- 🎲 **双彩种支持**：双色球、超级大乐透官方规则全覆盖
+- 🔄 **开奖自动同步**：定时任务 + 手动触发，按「彩种 + 期号」幂等入库
+- 🧠 **本地预测引擎**：冷热号、遗漏值、冷热均衡、加权随机多策略生成候选
+- 🤖 **大模型自由接入**：GLM / DeepSeek / OpenAI / Claude / MiniMax / Kimi / Gemini 七家厂商，可独立配置与热更新
+- 🏆 **中奖精准判定**：严格遵循官方奖级规则，一键核对任意期号
+- 📊 **历史匹配分析**：输入号码与往期逐期比对，输出命中组合分布与明细
+- 📱 **扫票一键查询**：识别彩票二维码，自动解析期号与号码并核对中奖
+- 📒 **号码簿管理**：收藏常用号码，随时一键查奖
+- 🔐 **企业级认证体系**：JWT 双令牌 + Redis 会话 + 滑动续签 + TOTP 2FA + 登录限流
+
+---
+
+## 🚀 核心特性
+
+| 模块 | 能力说明 |
+|---|---|
+| **开奖数据** | 对接中国福利彩票、中国体彩网官方公开接口；支持分页拉取、定时同步（默认每天 22:00）、手动同步；保留销售额、奖池与奖级明细 |
+| **号码预测** | 基于近 N 期开奖统计频次与遗漏，默认生成 5 注候选；每注附带策略名、评分与说明，确定性种子保证结果可复现 |
+| **LLM 融合分析** | 将冷热/遗漏统计与本地候选注入 Prompt，要求模型返回结构化 JSON 并校验合法性；未配置或调用失败时自动降级为本地结果 |
+| **中奖查询** | 按 SSQ / DLT 官方奖级规则判定指定期号（缺省最新一期）；支持手动选号或扫码自动识别 |
+| **历史匹配** | 统计「红球 N 个 + 蓝球 M 个」等命中组合在往期中出现的期数与明细，支持最近 N 期与最小命中过滤 |
+| **号码簿** | 保存常用号码与备注，支持一键中奖查询与选号复用 |
+| **账户安全** | 首次初始化唯一管理员；改密/改名、TOTP 2FA、全局登出、登录失败限流 |
+
+---
+
+## 🧱 技术栈
+
+| 层次 | 技术选型 |
+|---|---|
+| **后端** | Spring Boot 3.2 · Java 17 · Gradle · MyBatis Plus · Spring Security · Flyway · SpringDoc OpenAPI · JWT (jjwt) |
+| **存储与中间件** | MySQL 8 · Redis 7（会话与令牌）· RabbitMQ 3.13（同步消息通知） |
+| **前端** | Next.js 14（App Router）· React 18 · TypeScript · Tailwind CSS · Axios · lucide-react |
+| **部署** | Docker Compose · 多阶段构建镜像 |
+| **安全** | BCrypt 密码哈希 · AES-256-GCM 敏感配置加密 · TOTP 2FA · IP 登录限流 |
+
+---
+
+## 🏗️ 系统架构
+
+```mermaid
+flowchart LR
+    U["🌐 浏览器 / 移动端"] --> W["Next.js Web :3400"]
+    W -->|"反向代理 /api/*"| B["Spring Boot API :3401"]
+    B --> DB[("MySQL 8")]
+    B --> R[("Redis 7")]
+    B --> MQ["RabbitMQ 3.13"]
+    B -->|"HTTP 抓取"| CWL["福彩官网 SSQ"]
+    B -->|"HTTP 抓取"| SPT["体彩网 DLT"]
+    B -->|"OpenAI / Anthropic / Gemini 协议"| LLM["大模型服务商"]
+    S["定时任务 22:00"] --> B
 ```
+
+### 工程结构
+
+```text
 caipiao-yuce/
-├── caipiao-yuce-backend/   Spring Boot 3.2 + Java 17 + Gradle + MyBatis Plus + MySQL + Redis + RabbitMQ + Flyway
-├── caipiao-yuce-web/       Next.js 14 (App Router) + TypeScript + Tailwind CSS
-├── deploy/                 docker-compose（MySQL / Redis / RabbitMQ / 后端 / 前端）
+├── caipiao-yuce-backend/   Spring Boot 3.2 后端服务（104+ Java 源文件）
+│   ├── controller/         REST 接口层（统一 Result 包装 + DTO）
+│   ├── service/            业务逻辑层（认证、预测、中奖、匹配等）
+│   ├── lottery/            彩种规则、数据源抓取与解析
+│   ├── brain/              本地统计预测引擎与 LLM 融合
+│   ├── mq/                 RabbitMQ 同步消息与监听
+│   ├── scheduler/          定时同步任务
+│   ├── config/             安全、Redis、RabbitMQ、MyBatis Plus 配置
+│   ├── domain/             实体、DTO、VO
+│   ├── mapper/             MyBatis Plus Mapper
+│   └── resources/db/       Flyway 数据库迁移脚本
+├── caipiao-yuce-web/       Next.js 14 前端面板（App Router + TypeScript + Tailwind）
+├── deploy/                 Docker Compose、启停脚本与环境变量模板
 └── docs/superpowers/       设计说明与实施计划
 ```
 
-## 环境要求
+---
 
-- JDK 17+
-- Node.js 18+（推荐 20/24）
-- MySQL 8 / Redis 7 / RabbitMQ 3.13（可用 `deploy/docker-compose.yml` 一键启动）
+## ⚡ 快速开始
 
-## 快速启动
+### 方式一：Docker 一键部署（推荐）
 
-### 一键 Docker 部署（推荐，仅对外暴露前端 3400）
+> 仅需宿主机安装 Docker 与 Docker Compose。
 
 ```bash
 cd deploy
-./start.sh        # 启动（首次会自动从 .env.example 生成 .env）
-./stop.sh         # 停止（保留数据卷）
-./stop.sh -v      # 停止并清空所有数据卷
+./start.sh          # 启动（首次自动从 .env.example 生成 .env）
+./stop.sh           # 停止（保留数据卷）
+./stop.sh -v        # 停止并清空所有数据卷
 ```
 
-- 对外仅暴露前端面板端口 `3400`（可用 `.env` 中的 `WEB_PORT` 覆盖），浏览器访问 http://localhost:3400
-- MySQL / Redis / RabbitMQ / 后端均只在 Docker 内部网络 `caipiao-net` 中通信，不映射到宿主机
-- 前端通过 `BACKEND_INTERNAL_URL=http://backend:3401` 反向代理 `/api/*` 到后端
-- 可在 `deploy/.env` 中通过 `MYSQL_ROOT_PASSWORD`、`RABBITMQ_USERNAME`、`RABBITMQ_PASSWORD`、`CAIPIAO_JWT_SECRET`、`CAIPIAO_AES_KEY` 等变量覆盖默认配置（见 `deploy/.env.example`）
-- RabbitMQ 默认账号为 `caipiao / caipiao123`（RabbitMQ 的 `guest` 账号仅允许本机回环连接，跨容器会被拒绝）
+启动完成后访问 👉 **http://localhost:3400**
 
-### 本地开发（宿主机直接运行前后端）
+**部署说明：**
 
-需本机自行安装并启动 MySQL 8 / Redis 7 / RabbitMQ 3.13（默认连接 `localhost:3306`、`localhost:6379`、`localhost:5672`，可用环境变量覆盖）。
+- 对外仅暴露前端面板端口 `3400`（可通过 `.env` 中的 `WEB_PORT` 覆盖）
+- MySQL / Redis / RabbitMQ / 后端均仅在 Docker 内部网络 `caipiao-net` 中通信，不映射宿主机端口
+- 前端通过 `BACKEND_INTERNAL_URL=http://backend:3401` 将 `/api/*` 反向代理至后端
+- RabbitMQ 默认账号 `caipiao / caipiao123`（`guest` 账号仅限本机回环连接，跨容器会被拒绝）
+- 敏感配置可通过 `deploy/.env` 覆盖：`MYSQL_ROOT_PASSWORD`、`RABBITMQ_USERNAME`、`RABBITMQ_PASSWORD`、`CAIPIAO_JWT_SECRET`、`CAIPIAO_AES_KEY` 等（详见 `deploy/.env.example`）
+
+### 方式二：本地开发
+
+**环境要求：** JDK 17+ · Node.js 18+（推荐 20/24）· 本机运行 MySQL 8 / Redis 7 / RabbitMQ 3.13
 
 ```bash
+# 1. 启动后端（默认连接 localhost:3306 / 6379 / 5672）
 cd caipiao-yuce-backend
 ./gradlew bootRun
-```
 
-数据库表结构与 LLM 配置种子由 Flyway `V1__init_schema.sql` 自动创建/迁移。
-可通过环境变量覆盖连接配置，例如 `DB_HOST`、`DB_PORT`、`DB_USER`、`DB_PASSWORD`、`REDIS_HOST`、`RABBITMQ_HOST`、`CAIPIAO_AES_KEY`、`CAIPIAO_JWT_SECRET` 等，详见 `src/main/resources/application.yml`。
-
-```bash
+# 2. 启动前端
 cd caipiao-yuce-web
 npm install
 npm run dev
 ```
 
-前端已配置 `/api/*` 反向代理到 `http://127.0.0.1:3401`，浏览器访问 http://localhost:3400 。
+数据库表结构与 LLM 配置种子由 Flyway `V1__init_schema.sql` 自动完成。连接配置可用环境变量覆盖：`DB_HOST`、`DB_PORT`、`DB_USER`、`DB_PASSWORD`、`REDIS_HOST`、`RABBITMQ_HOST`、`CAIPIAO_AES_KEY`、`CAIPIAO_JWT_SECRET` 等，详见 `src/main/resources/application.yml`。
 
-## 首次使用流程
+浏览器访问 **http://localhost:3400**，前端已配置 `/api/*` 代理至 `http://127.0.0.1:3401`。
 
-1. **初始化管理员**：首次打开会跳转 `/setup`，设置管理员用户名与密码（至少 8 位）。初始化完成后注册入口自动锁定。
-2. **登录**：使用管理员账号登录；登录后可在「账户安全」中修改密码/用户名、开启或关闭 TOTP 2FA。
-3. **同步开奖数据**：进入「开奖数据」，选择双色球或大乐透，点击「同步最新开奖」。系统同时每天 22:00 自动同步最新一期（可通过 `LOTTERY_SYNC_ENABLED` / `LOTTERY_SYNC_CRON` 调整）。
-4. **配置大模型（可选）**：进入「大模型接入」，选择厂商，填写 API Key / Base URL / 模型名，先「测试连通性」，再勾选开启总开关并切换默认调用厂商，最后「保存配置」。
-5. **号码预测**：进入「号码预测」，选择彩种与候选注数，可勾选是否启用大模型融合，点击「生成下期预测」。
-6. **中奖查询 / 历史匹配 / 号码簿**：按页面提示选号即可。
+---
 
-## 大模型配置说明
+## 🧭 首次使用流程
 
-动态配置项存储在 `t_system_config`，敏感 Key 使用 AES-256-GCM 加密，查询接口返回脱敏值。所有厂商支持以下配置键：
+1. **初始化管理员** — 首次打开自动跳转 `/setup`，设置管理员用户名与密码（至少 8 位），完成后注册入口自动锁定
+2. **登录** — 使用管理员账号登录；可在「账户安全」中修改密码/用户名、开启或关闭 TOTP 2FA
+3. **同步开奖数据** — 进入「开奖数据」，选择双色球或大乐透并点击「同步最新开奖」；系统同时每天 22:00 自动同步（可通过 `LOTTERY_SYNC_ENABLED` / `LOTTERY_SYNC_CRON` 调整）
+4. **配置大模型（可选）** — 进入「大模型接入」，选择厂商，填写 API Key / Base URL / 模型名，先「测试连通性」，再开启总开关并切换默认厂商，最后「保存配置」
+5. **号码预测** — 进入「号码预测」，选择彩种与候选注数，可勾选启用大模型融合，点击「生成下期预测」
+6. **中奖查询 / 历史匹配 / 号码簿** — 按页面提示选号，或使用「扫码一键查询」识别彩票二维码
+
+---
+
+## 🤖 大模型接入说明
+
+动态配置项存储在 `t_system_config`，敏感 Key 使用 **AES-256-GCM** 加密落库，查询接口仅返回脱敏值。所有厂商支持以下配置键：
 
 - `LLM_ENABLED`：`true` / `false`
 - `LLM_PROVIDER`：当前启用厂商，如 `DEEPSEEK`
 - `{PROVIDER}_API_KEY`、`{PROVIDER}_BASE_URL`、`{PROVIDER}_MODEL_NAME`
 
-默认配置：
+### 默认厂商配置
 
 | 厂商 | 默认 Base URL | 默认模型 |
 |---|---|---|
-| GLM | https://open.bigmodel.cn/api/anthropic | glm-5.3 |
-| DEEPSEEK | https://api.deepseek.com/v1 | deepseek-chat |
-| OPENAI | https://api.openai.com/v1 | gpt-4o |
-| CLAUDE | https://api.anthropic.com | claude-3-5-sonnet-20241022 |
-| MINIMAX | https://api.minimax.cn/anthropic | MiniMax-M3 |
-| KIMI | https://api.moonshot.cn/v1 | kimi-k3.1-pro |
-| GEMINI | https://generativelanguage.googleapis.com | gemini-1.5-pro |
+| GLM | `https://open.bigmodel.cn/api/anthropic` | `glm-5.3` |
+| DEEPSEEK | `https://api.deepseek.com/v1` | `deepseek-chat` |
+| OPENAI | `https://api.openai.com/v1` | `gpt-4o` |
+| CLAUDE | `https://api.anthropic.com` | `claude-3-5-sonnet-20241022` |
+| MINIMAX | `https://api.minimax.cn/anthropic` | `MiniMax-M3` |
+| KIMI | `https://api.moonshot.cn/v1` | `kimi-k3.1-pro` |
+| GEMINI | `https://generativelanguage.googleapis.com` | `gemini-1.5-pro` |
 
-协议识别规则：Base URL 含 `anthropic` 或厂商为 `CLAUDE` 时使用 Anthropic Messages API；厂商为 `GEMINI` 且 Base URL 不是 OpenAI 兼容地址时使用 Gemini 原生 `generateContent`；其余使用 OpenAI 兼容 `/chat/completions`。
+### 协议自动识别
 
-## 开奖数据源
+- Base URL 含 `anthropic` 或厂商为 `CLAUDE` → **Anthropic Messages API**
+- 厂商为 `GEMINI` 且 Base URL 非 OpenAI 兼容地址 → **Gemini 原生 `generateContent`**
+- 其余厂商 → **OpenAI 兼容 `/chat/completions`**
 
-- 双色球：中国福利彩票官网公开接口 `https://www.cwl.gov.cn/cwl_admin/front/cwlkj/search/kjxx/findDrawNotice?name=ssq...`
-- 大乐透：中国体彩网公开接口 `https://webapi.sporttery.cn/gateway/lottery/getHistoryPageListV1.qry?gameNo=85...`
+---
 
-期号统一为 7 位（大乐透 `26149` 自动补全为 `2026149`）。同步使用 `(lottery_type, issue)` 唯一键幂等 upsert，并保留奖级明细用于中奖查询展示。
+## 🔌 开奖数据源
 
-## 主要接口
+| 彩种 | 官方公开接口 |
+|---|---|
+| 双色球（SSQ） | `https://www.cwl.gov.cn/cwl_admin/front/cwlkj/search/kjxx/findDrawNotice?name=ssq...` |
+| 超级大乐透（DLT） | `https://webapi.sporttery.cn/gateway/lottery/getHistoryPageListV1.qry?gameNo=85...` |
 
-所有接口返回 `{ code: 200, message: "操作成功", data, timestamp }`；仅使用 GET / POST，POST 参数统一 JSON Body，路径不含变量。
+期号统一为 7 位（大乐透 `26149` 自动补全为 `2026149`）。同步采用 `(lottery_type, issue)` 唯一键幂等 upsert，并保留奖级明细与销售额、奖池数据，供中奖查询与面板展示。
+
+---
+
+## 📚 接口一览
+
+所有接口统一返回 `{ code: 200, message: "操作成功", data, timestamp }`；仅使用 GET / POST，POST 参数统一为 JSON Body，路径不含路径变量。后端同时集成 SpringDoc OpenAPI（`/swagger-ui.html`）。
 
 | 模块 | 接口 |
 |---|---|
-| 认证 | `GET /api/auth/status`、`POST /api/auth/setup`、`POST /api/auth/login`、`POST /api/auth/login/2fa`、`POST /api/auth/refresh`、`POST /api/auth/logout`、`GET /api/auth/profile`、`POST /api/auth/password/update`、`POST /api/auth/2fa/setup`、`POST /api/auth/2fa/enable`、`POST /api/auth/2fa/disable` |
-| 配置/LLM | `GET /api/config/list`、`GET /api/config/llm-providers`、`POST /api/config/save`、`POST /api/config/check-llm` |
-| 开奖 | `GET /api/lottery/types`、`POST /api/lottery/sync`、`POST /api/lottery/draws`、`GET /api/lottery/latest?lotteryType=SSQ`、`GET /api/lottery/issue?lotteryType=SSQ&issue=2026150` |
-| 预测 | `POST /api/predict/generate`、`POST /api/predict/history` |
-| 中奖 | `POST /api/prize/check` |
-| 匹配 | `POST /api/match/history` |
-| 号码簿 | `POST /api/number/save`、`POST /api/number/list`、`POST /api/number/delete` |
+| **认证** | `GET /api/auth/status` · `POST /api/auth/setup` · `POST /api/auth/login` · `POST /api/auth/login/2fa` · `POST /api/auth/refresh` · `POST /api/auth/logout` · `GET /api/auth/profile` · `POST /api/auth/password/update` · `POST /api/auth/2fa/setup` · `POST /api/auth/2fa/enable` · `POST /api/auth/2fa/disable` |
+| **配置 / LLM** | `GET /api/config/list` · `GET /api/config/llm-providers` · `POST /api/config/save` · `POST /api/config/check-llm` |
+| **开奖** | `GET /api/lottery/types` · `POST /api/lottery/sync` · `POST /api/lottery/draws` · `GET /api/lottery/latest?lotteryType=SSQ` · `GET /api/lottery/issue?lotteryType=SSQ&issue=2026150` |
+| **预测** | `POST /api/predict/generate` · `POST /api/predict/history` · `POST /api/predict/history/clear` |
+| **中奖** | `POST /api/prize/check` |
+| **匹配** | `POST /api/match/history` |
+| **号码簿** | `POST /api/number/save` · `POST /api/number/list` · `POST /api/number/delete` |
 
-## 构建与检查
+---
+
+## ✅ 构建与检查
 
 ```bash
 # 后端编译
 cd caipiao-yuce-backend && ./gradlew compileJava
 
-# 前端类型检查与生产构建
+# 前端类型检查 & 生产构建
 cd caipiao-yuce-web && npm run type-check && npm run build
 ```
+
+---
+
+<div align="center">
+
+**🎈 彩预测 · Lottery Insight**
+
+*以数据视角理解随机，以工程精神打磨工具*
+
+<sub>仅供数据研究与娱乐参考 · 理性购彩，快乐生活</sub>
+
+</div>
