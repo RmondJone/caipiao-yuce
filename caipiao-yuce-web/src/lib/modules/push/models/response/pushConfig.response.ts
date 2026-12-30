@@ -1,19 +1,26 @@
 export interface PushChannelConfigItem {
   channel: string
   displayName: string
-  enabled: boolean
   webhookConfigured: boolean
   webhookMasked: string
   secretConfigured: boolean
 }
 
-export interface PushConfigResponse {
+export interface PushRuleItem {
+  id: number
+  name: string
   enabled: boolean
+  weekdays: number[]
   pushTime: string
   lotteryTypes: string[]
   includeLlm: boolean
   candidateCount: number
-  channels: PushChannelConfigItem[]
+  channels: string[]
   lastPushTime: string
   lastPushResult: string
+}
+
+export interface PushConfigResponse {
+  channels: PushChannelConfigItem[]
+  rules: PushRuleItem[]
 }

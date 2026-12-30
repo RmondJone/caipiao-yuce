@@ -44,7 +44,9 @@ import type { DeleteUserNumberRequest } from '../modules/number/models/request/d
 import type { UserNumberItem } from '../modules/number/models/response/userNumber.response';
 import type { UserNumberListResponse } from '../modules/number/models/response/userNumberList.response';
 
-import type { SavePushConfigRequest } from '../modules/push/models/request/savePushConfig.request';
+import type { SavePushChannelConfigRequest } from '../modules/push/models/request/savePushChannelConfig.request';
+import type { SavePushRuleRequest } from '../modules/push/models/request/savePushRule.request';
+import type { DeletePushRuleRequest } from '../modules/push/models/request/deletePushRule.request';
 import type { TestPushRequest } from '../modules/push/models/request/testPush.request';
 import type { ExecutePushRequest } from '../modules/push/models/request/executePush.request';
 import type { PushConfigResponse } from '../modules/push/models/response/pushConfig.response';
@@ -188,14 +190,24 @@ export class NetWorkController {
     return post<void>('/api/number/delete', request);
   }
 
-  /// 注释：查询定时预测推送配置
+  /// 注释：查询推送渠道配置与定时推送规则列表
   static async getPushConfig(): Promise<ApiResponse<PushConfigResponse>> {
     return get<PushConfigResponse>('/api/push/config');
   }
 
-  /// 注释：保存定时预测推送配置
-  static async savePushConfig(request: SavePushConfigRequest): Promise<ApiResponse<void>> {
-    return post<void>('/api/push/config/save', request);
+  /// 注释：保存推送渠道配置 (钉钉 / 飞书)
+  static async savePushChannelConfig(request: SavePushChannelConfigRequest): Promise<ApiResponse<void>> {
+    return post<void>('/api/push/channel/save', request);
+  }
+
+  /// 注释：新增或编辑定时预测推送规则
+  static async savePushRule(request: SavePushRuleRequest): Promise<ApiResponse<void>> {
+    return post<void>('/api/push/rule/save', request);
+  }
+
+  /// 注释：删除定时预测推送规则
+  static async deletePushRule(request: DeletePushRuleRequest): Promise<ApiResponse<void>> {
+    return post<void>('/api/push/rule/delete', request);
   }
 
   /// 注释：发送推送测试消息
@@ -203,8 +215,8 @@ export class NetWorkController {
     return post<PushTestResultResponse>('/api/push/test', request, { timeout: 30000 });
   }
 
-  /// 注释：立即执行一次预测并推送
-  static async executePush(request?: ExecutePushRequest): Promise<ApiResponse<PushExecuteResultResponse>> {
-    return post<PushExecuteResultResponse>('/api/push/execute', request || {}, { timeout: 200000 });
+  /// 注释：立即执行指定推送规则
+  static async executePush(request: ExecutePushRequest): Promise<ApiResponse<PushExecuteResultResponse>> {
+    return post<PushExecuteResultResponse>('/api/push/execute', request, { timeout: 200000 });
   }
 }

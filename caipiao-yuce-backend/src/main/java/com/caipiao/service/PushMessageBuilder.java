@@ -19,8 +19,9 @@ public class PushMessageBuilder {
     private static final int MAX_REASONING_LENGTH = 300;
     private static final int MAX_LOCAL_CANDIDATES = 3;
 
-    public String buildDailyTitle(LocalDateTime now) {
-        return "彩预测 · 每日号码推荐（" + now.format(DATE_FORMATTER) + "）";
+    public String buildDailyTitle(String ruleName, LocalDateTime now) {
+        String title = ruleName == null || ruleName.isBlank() ? "每日号码推荐" : ruleName;
+        return "彩预测 · " + title + "（" + now.format(DATE_FORMATTER) + "）";
     }
 
     public String buildDailyMarkdown(List<PushLotteryResultDto> results, LocalDateTime now) {

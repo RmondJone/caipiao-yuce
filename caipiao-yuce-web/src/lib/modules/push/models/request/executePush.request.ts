@@ -1,3 +1,3 @@
 export interface ExecutePushRequest {
-  lotteryTypes?: string[]
+  ruleId: number
 }
