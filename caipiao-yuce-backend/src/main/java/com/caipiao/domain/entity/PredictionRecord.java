@@ -62,6 +62,9 @@ public class PredictionRecord implements Serializable {
     @Schema(description = "大模型原始返回内容")
     private String llmReply;
 
+    @Schema(description = "实际发送给大模型的完整提示词")
+    private String llmRequestPrompt;
+
     @Schema(description = "大模型未使用或调用解析失败原因")
     private String llmError;
 

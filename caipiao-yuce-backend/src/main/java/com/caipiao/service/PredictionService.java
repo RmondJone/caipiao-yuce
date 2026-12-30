@@ -15,6 +15,7 @@ import com.caipiao.domain.dto.prediction.PredictGenerateParamDto;
 import com.caipiao.domain.dto.prediction.PredictGenerateResponseDto;
 import com.caipiao.domain.dto.prediction.PredictionCandidateDto;
 import com.caipiao.domain.dto.prediction.PredictionHistoryClearParamDto;
+import com.caipiao.domain.dto.prediction.PredictionHistoryDetailParamDto;
 import com.caipiao.domain.dto.prediction.PredictionHistoryParamDto;
 import com.caipiao.domain.dto.prediction.PredictionHistoryResponseDto;
 import com.caipiao.domain.dto.prediction.PredictionRecordResponseDto;
@@ -86,6 +87,7 @@ public class PredictionService {
         String llmError = null;
         String llmPrompt = null;
         String llmReply = null;
+        String llmRequestPrompt = null;
         String llmProvider = null;
         String llmModel = null;
         boolean llmUsed = false;
@@ -98,6 +100,7 @@ public class PredictionService {
             llmPrompt = customPrompt;
             String systemPrompt = llmPromptBuilder.buildSystemPrompt();
             String userPrompt = llmPromptBuilder.buildUserPrompt(type, targetIssue, allDesc, local, customPrompt);
+            llmRequestPrompt = buildRequestPrompt(systemPrompt, userPrompt);
             LlmChatResult chatResult = llmClientRouter.chatActive(systemPrompt, userPrompt);
             if (!chatResult.isSuccess()) {
                 llmError = "大模型调用失败: " + chatResult.getError();
@@ -147,6 +150,7 @@ public class PredictionService {
         }
         record.setLlmPrompt(llmPrompt);
         record.setLlmReply(llmReply);
+        record.setLlmRequestPrompt(llmRequestPrompt);
         record.setLlmError(truncate(llmError, 480));
         record.setCreateTime(LocalDateTime.now());
         predictionRecordMapper.insert(record);
@@ -188,7 +192,7 @@ public class PredictionService {
         Page<PredictionRecord> mpPage = predictionRecordMapper.selectPage(new Page<>(pageNo, pageSize), wrapper);
         List<PredictionRecordResponseDto> list = new ArrayList<>();
         for (PredictionRecord record : mpPage.getRecords()) {
-            list.add(toHistoryDto(record));
+            list.add(toHistoryDto(record, false));
         }
         return PredictionHistoryResponseDto.builder()
                 .total(mpPage.getTotal())
@@ -199,12 +203,32 @@ public class PredictionService {
                 .build();
     }
 
-    private PredictionRecordResponseDto toHistoryDto(PredictionRecord record) {
+    // 注释：查询单条预测历史详情 (含完整 LLM 提示词与备选组合)
+    // 时间：2026/12/30 18:10
+    public PredictionRecordResponseDto historyDetail(Long userId, PredictionHistoryDetailParamDto param) {
+        PredictionRecord record = predictionRecordMapper.selectOne(new LambdaQueryWrapper<PredictionRecord>()
+                .eq(PredictionRecord::getId, param.getId())
+                .eq(PredictionRecord::getUserId, userId));
+        if (record == null) {
+            throw new BusinessException(ResultCode.NOT_FOUND.getCode(), "预测记录不存在");
+        }
+        return toHistoryDto(record, true);
+    }
+
+    private PredictionRecordResponseDto toHistoryDto(PredictionRecord record, boolean includeRequestPrompt) {
         LotteryType type = LotteryType.fromCode(record.getLotteryType());
         List<PredictionCandidateDto> localCandidates = new ArrayList<>();
         if (record.getLocalCandidatesJson() != null && !record.getLocalCandidatesJson().isBlank()) {
             try {
                 localCandidates = objectMapper.readValue(record.getLocalCandidatesJson(), new TypeReference<List<PredictionCandidateDto>>() {});
+            } catch (Exception ignored) {
+                // 忽略解析异常
+            }
+        }
+        List<NumberCombinationDto> llmAlternatives = new ArrayList<>();
+        if (record.getAlternativesJson() != null && !record.getAlternativesJson().isBlank()) {
+            try {
+                llmAlternatives = objectMapper.readValue(record.getAlternativesJson(), new TypeReference<List<NumberCombinationDto>>() {});
             } catch (Exception ignored) {
                 // 忽略解析异常
             }
@@ -229,6 +253,8 @@ public class PredictionService {
                 .llmReasoning(record.getLlmReasoning())
                 .llmPrompt(record.getLlmPrompt())
                 .llmReply(record.getLlmReply())
+                .llmRequestPrompt(includeRequestPrompt ? record.getLlmRequestPrompt() : null)
+                .llmAlternatives(llmAlternatives)
                 .llmError(record.getLlmError())
                 .localCandidates(localCandidates)
                 .createTime(record.getCreateTime() != null ? record.getCreateTime().format(DATE_TIME_FORMATTER) : null);
@@ -471,6 +497,10 @@ public class PredictionService {
         } catch (Exception ignored) {
             return null;
         }
+    }
+
+    private String buildRequestPrompt(String systemPrompt, String userPrompt) {
+        return "[system]\n" + systemPrompt + "\n\n[user]\n" + userPrompt;
     }
 
     private String preview(String value, int maxLen) {

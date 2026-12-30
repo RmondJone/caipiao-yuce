@@ -6,7 +6,9 @@ import com.caipiao.domain.dto.prediction.PredictGenerateParamDto;
 import com.caipiao.domain.dto.prediction.PredictGenerateResponseDto;
 import com.caipiao.domain.dto.prediction.PredictionHistoryClearParamDto;
 import com.caipiao.domain.dto.prediction.PredictionHistoryParamDto;
+import com.caipiao.domain.dto.prediction.PredictionHistoryDetailParamDto;
 import com.caipiao.domain.dto.prediction.PredictionHistoryResponseDto;
+import com.caipiao.domain.dto.prediction.PredictionRecordResponseDto;
 import com.caipiao.service.PredictionService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -43,6 +45,15 @@ public class AppPredictController {
     ) {
         PredictionHistoryParamDto effective = param != null ? param : new PredictionHistoryParamDto();
         return Result.success(predictionService.history(principal.getUserId(), effective));
+    }
+
+    @Operation(summary = "查询单条预测历史详情 (含完整 LLM 提示词与备选组合)")
+    @PostMapping("/history/detail")
+    public Result<PredictionRecordResponseDto> historyDetail(
+            @AuthenticationPrincipal AuthPrincipal principal,
+            @Valid @RequestBody PredictionHistoryDetailParamDto param
+    ) {
+        return Result.success(predictionService.historyDetail(principal.getUserId(), param));
     }
 
     @Operation(summary = "一键清空当前用户的预测历史")

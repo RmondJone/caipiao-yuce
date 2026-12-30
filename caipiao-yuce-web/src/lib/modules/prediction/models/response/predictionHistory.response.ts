@@ -1,4 +1,5 @@
 import type { PredictionCandidate } from './predictionCommon.response';
+import type { NumberCombination } from './predictGenerate.response';
 
 export interface PredictionRecordItem {
   id: number;
@@ -14,6 +15,8 @@ export interface PredictionRecordItem {
   llmReasoning?: string | null;
   llmPrompt?: string | null;
   llmReply?: string | null;
+  llmRequestPrompt?: string | null;
+  llmAlternatives?: NumberCombination[] | null;
   llmError?: string | null;
   localCandidates: PredictionCandidate[];
   drawn?: boolean;

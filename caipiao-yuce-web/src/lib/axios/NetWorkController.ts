@@ -28,9 +28,10 @@ import type { LotterySyncResponse } from '../modules/lottery/models/response/lot
 
 import type { PredictGenerateRequest } from '../modules/prediction/models/request/predictGenerate.request';
 import type { PredictionHistoryRequest } from '../modules/prediction/models/request/predictionHistory.request';
+import type { PredictionHistoryDetailRequest } from '../modules/prediction/models/request/predictionHistoryDetail.request';
 import type { PredictionHistoryClearRequest } from '../modules/prediction/models/request/predictionHistoryClear.request';
 import type { PredictGenerateResponse } from '../modules/prediction/models/response/predictGenerate.response';
-import type { PredictionHistoryResponse } from '../modules/prediction/models/response/predictionHistory.response';
+import type { PredictionHistoryResponse, PredictionRecordItem } from '../modules/prediction/models/response/predictionHistory.response';
 
 import type { PrizeCheckRequest } from '../modules/prize/models/request/prizeCheck.request';
 import type { PrizeCheckResponse } from '../modules/prize/models/response/prizeCheck.response';
@@ -158,6 +159,11 @@ export class NetWorkController {
   /// 注释：查询预测历史
   static async getPredictionHistory(request: PredictionHistoryRequest): Promise<ApiResponse<PredictionHistoryResponse>> {
     return post<PredictionHistoryResponse>('/api/predict/history', request);
+  }
+
+  /// 注释：查询单条预测历史详情（含完整 LLM 提示词与备选组合）
+  static async getPredictionDetail(request: PredictionHistoryDetailRequest): Promise<ApiResponse<PredictionRecordItem>> {
+    return post<PredictionRecordItem>('/api/predict/history/detail', request);
   }
 
   /// 注释：一键清空预测历史

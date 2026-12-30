@@ -34,6 +34,7 @@ export function PredictionPanel({ types }: PredictionPanelProps) {
   const [historyTotalPages, setHistoryTotalPages] = useState<number>(1);
   const [historyLoading, setHistoryLoading] = useState<boolean>(false);
   const [expandedId, setExpandedId] = useState<number | null>(null);
+  const [detailCache, setDetailCache] = useState<Record<number, PredictionRecordItem>>({});
   const [clearConfirm, setClearConfirm] = useState<boolean>(false);
   const [clearing, setClearing] = useState<boolean>(false);
 
@@ -529,12 +530,25 @@ export function PredictionPanel({ types }: PredictionPanelProps) {
     );
   }
 
-  // 注释：切换历史记录展开状态
-  // 时间：2026/12/30 20:00
-  function handleToggleExpand(id: number) {
-    setExpandedId(function prev(current) {
-      return current === id ? null : id;
-    });
+  // 注释：切换历史记录展开状态，并在首次展开时加载包含完整 LLM 提示词的详情
+  // 时间：2026/12/30 18:10
+  async function handleToggleExpand(item: PredictionRecordItem) {
+    const willExpand = expandedId !== item.id;
+    setExpandedId(willExpand ? item.id : null);
+    if (!willExpand || detailCache[item.id]) {
+      return;
+    }
+    try {
+      const res = await NetWorkController.getPredictionDetail({ id: item.id });
+      if (res?.code === 200 && res.data) {
+        const detail = res.data;
+        setDetailCache(function updateCache(prev) {
+          return { ...prev, [item.id]: detail };
+        });
+      }
+    } catch {
+      // 详情接口失败时降级使用列表数据展示
+    }
   }
 
   // 注释：渲染预测列表记录上的 LLM 回复区域（提示词 + 回复内容 + 失败原因）
@@ -567,6 +581,19 @@ export function PredictionPanel({ types }: PredictionPanelProps) {
         {reply && (
           <p className="text-[11px] text-gray-300 leading-relaxed whitespace-pre-wrap line-clamp-3 break-words">{reply}</p>
         )}
+        {item.llmAlternatives && item.llmAlternatives.length > 0 && (
+          <div className="space-y-1 border-t border-[#242b39] pt-1.5">
+            <div className="text-[11px] text-gray-500">大模型备选组合 ({item.llmAlternatives.length} 注)</div>
+            {item.llmAlternatives.map(function renderAlt(alt, index) {
+              return (
+                <div key={index} className="flex flex-wrap items-center gap-2">
+                  <span className="text-[11px] text-gray-500">备选 {index + 1}</span>
+                  {renderNumberRow(item.lotteryType, alt.frontNumbers, alt.backNumbers, 'sm')}
+                </div>
+              );
+            })}
+          </div>
+        )}
         {showError && <p className="text-[11px] text-amber-300/90 break-words">{item.llmError}</p>}
       </div>
     );
@@ -581,7 +608,7 @@ export function PredictionPanel({ types }: PredictionPanelProps) {
         <button
           type="button"
           onClick={function handleClick() {
-            handleToggleExpand(item.id);
+            handleToggleExpand(item);
           }}
           aria-expanded={expanded}
           className="w-full text-left px-4 py-3 space-y-2 hover:bg-[#141922] transition-colors"
@@ -630,7 +657,7 @@ export function PredictionPanel({ types }: PredictionPanelProps) {
             <ChevronDown className={`w-3.5 h-3.5 transition-transform ${expanded ? 'rotate-180' : ''}`} />
           </div>
         </button>
-        {expanded && <PredictionHistoryDetail item={item} />}
+        {expanded && <PredictionHistoryDetail item={detailCache[item.id] || item} />}
       </div>
     );
   }

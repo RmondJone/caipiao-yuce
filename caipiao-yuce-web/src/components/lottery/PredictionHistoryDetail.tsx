@@ -150,10 +150,31 @@ export function PredictionHistoryDetail({ item }: PredictionHistoryDetailProps) 
     );
   }
 
+  // 注释：渲染大模型备选组合号码行
+  // 时间：2026/12/30 18:10
+  function renderAlternativeRow(alt: { frontNumbers: number[]; backNumbers: number[] }) {
+    const frontTone = resolveBallTone(item.lotteryType, 'front');
+    const backTone = resolveBallTone(item.lotteryType, 'back');
+    return (
+      <div className="flex flex-wrap items-center gap-1.5">
+        {alt.frontNumbers.map(function renderFront(num) {
+          return <NumberBall key={`af-${num}`} number={num} tone={frontTone} size="sm" />;
+        })}
+        <span className="text-gray-600 mx-0.5">+</span>
+        {alt.backNumbers.map(function renderBack(num) {
+          return <NumberBall key={`ab-${num}`} number={num} tone={backTone} size="sm" />;
+        })}
+      </div>
+    );
+  }
+
   // 注释：渲染当时大模型分析信息
   // 时间：2026/12/30 20:00
   function renderLlmSection() {
-    const hasLlmContent = Boolean(item.llmUsed || item.llmPrompt || item.llmReply || item.llmReasoning);
+    const hasLlmContent = Boolean(
+      item.llmUsed || item.llmPrompt || item.llmReply || item.llmReasoning
+      || item.llmRequestPrompt || (item.llmAlternatives && item.llmAlternatives.length > 0)
+    );
     if (!hasLlmContent) {
       return (
         <div className="rounded-xl bg-[#10141c] border border-[#242b39] p-3 text-[11px] text-gray-500">
@@ -165,6 +186,8 @@ export function PredictionHistoryDetail({ item }: PredictionHistoryDetailProps) 
       );
     }
     const replyText = item.llmReply || item.llmReasoning;
+    const requestPrompt = item.llmRequestPrompt || item.llmPrompt;
+    const alternatives = item.llmAlternatives || [];
     return (
       <div className="rounded-xl bg-[#10141c] border border-sky-500/30 p-3 space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -177,16 +200,33 @@ export function PredictionHistoryDetail({ item }: PredictionHistoryDetailProps) 
             <span className="px-2 py-0.5 rounded-md bg-sky-500/15 text-sky-300 text-[11px]">置信度 {item.llmConfidence}%</span>
           )}
         </div>
-        {item.llmPrompt && (
+        {requestPrompt && (
           <div className="rounded-lg bg-[#0b0f16] border border-[#242b39] px-2.5 py-2">
-            <div className="text-[11px] text-gray-500 mb-1">预测提示词</div>
-            <p className="text-[11px] text-gray-300 leading-relaxed whitespace-pre-wrap break-words">{item.llmPrompt}</p>
+            <div className="text-[11px] text-gray-500 mb-1">
+              {item.llmRequestPrompt ? '发送给 LLM 的完整提示词' : '预测提示词'}
+            </div>
+            <pre className="text-[11px] text-gray-300 leading-relaxed whitespace-pre-wrap break-words max-h-80 overflow-auto font-mono">
+              {requestPrompt}
+            </pre>
           </div>
         )}
         {replyText && (
           <div className="rounded-lg bg-[#0b0f16] border border-[#242b39] px-2.5 py-2">
             <div className="text-[11px] text-gray-500 mb-1">LLM 回复</div>
             <p className="text-[11px] text-gray-300 leading-relaxed whitespace-pre-wrap break-words">{replyText}</p>
+          </div>
+        )}
+        {alternatives.length > 0 && (
+          <div className="rounded-lg bg-[#0b0f16] border border-[#242b39] px-2.5 py-2 space-y-1.5">
+            <div className="text-[11px] text-gray-500">大模型备选组合 ({alternatives.length} 注)</div>
+            {alternatives.map(function renderAlt(alt, index) {
+              return (
+                <div key={index} className="flex flex-wrap items-center gap-2">
+                  <span className="text-[11px] text-gray-500">备选 {index + 1}</span>
+                  {renderAlternativeRow(alt)}
+                </div>
+              );
+            })}
           </div>
         )}
         {item.llmError && item.llmError !== '本次未请求大模型融合' && (

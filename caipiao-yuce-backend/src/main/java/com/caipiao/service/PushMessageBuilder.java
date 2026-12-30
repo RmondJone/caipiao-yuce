@@ -17,7 +17,6 @@ public class PushMessageBuilder {
     private static final DateTimeFormatter TIME_FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
     private static final String DISCLAIMER = "⚠️ 彩票开奖属于独立随机事件，以上预测仅基于历史统计与模型分析，仅供研究与娱乐参考，不构成任何投注建议，请理性购彩。";
     private static final int MAX_REASONING_LENGTH = 300;
-    private static final int MAX_LOCAL_CANDIDATES = 3;
 
     public String buildDailyTitle(String ruleName, LocalDateTime now) {
         String title = ruleName == null || ruleName.isBlank() ? "每日号码推荐" : ruleName;
@@ -84,8 +83,7 @@ public class PushMessageBuilder {
         }
         if (item.getLocalCandidates() != null && !item.getLocalCandidates().isEmpty()) {
             builder.append("**📋 本地候选**\n\n");
-            int candidateLimit = Math.min(item.getLocalCandidates().size(), MAX_LOCAL_CANDIDATES);
-            for (int i = 0; i < candidateLimit; i++) {
+            for (int i = 0; i < item.getLocalCandidates().size(); i++) {
                 PredictionCandidateDto candidate = item.getLocalCandidates().get(i);
                 String strategyName = candidate.getStrategyName() == null ? "候选" + (i + 1) : candidate.getStrategyName();
                 builder.append("**").append(i + 1).append(". ").append(strategyName).append("：")

@@ -54,6 +54,12 @@ public class PredictionRecordResponseDto {
     @Schema(description = "大模型原始返回内容")
     private String llmReply;
 
+    @Schema(description = "实际发送给大模型的完整提示词 (仅在历史详情接口返回)")
+    private String llmRequestPrompt;
+
+    @Schema(description = "大模型备选组合")
+    private List<NumberCombinationDto> llmAlternatives;
+
     @Schema(description = "大模型未使用或调用解析失败原因")
     private String llmError;
 
