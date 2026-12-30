@@ -97,8 +97,8 @@ public class PredictionPushService {
         }
 
         String title = pushMessageBuilder.buildDailyTitle(rule.getName(), now);
-        String markdown = pushMessageBuilder.buildDailyMarkdown(lotteryResults, now);
         for (String channel : readyChannels) {
+            String markdown = pushMessageBuilder.buildDailyMarkdown(lotteryResults, now, channel);
             channelResults.add(sendToChannel(channel, title, markdown));
         }
 
