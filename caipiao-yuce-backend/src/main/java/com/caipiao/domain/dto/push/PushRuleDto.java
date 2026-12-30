@@ -39,6 +39,9 @@ public class PushRuleDto {
     @Schema(description = "本地候选注数 (1~10)", example = "5")
     private Integer candidateCount;
 
+    @Schema(description = "LLM 分析最近期数 (默认 200)", example = "200")
+    private Integer llmHistoryCount;
+
     @Schema(description = "推送渠道列表", example = "[\"DINGTALK\",\"FEISHU\"]")
     private List<String> channels;
 

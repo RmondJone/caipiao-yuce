@@ -25,6 +25,7 @@ export function PredictionPanel({ types }: PredictionPanelProps) {
   const [selectedType, setSelectedType] = useState<string>(types[0]?.code || 'SSQ');
   const [targetIssue, setTargetIssue] = useState<string>('');
   const [prompt, setPrompt] = useState<string>('');
+  const [llmHistoryCount, setLlmHistoryCount] = useState<number>(200);
   const [includeLlm, setIncludeLlm] = useState<boolean>(true);
   const [candidateCount, setCandidateCount] = useState<number>(5);
   const [generating, setGenerating] = useState<boolean>(false);
@@ -123,6 +124,7 @@ export function PredictionPanel({ types }: PredictionPanelProps) {
         includeLlm,
         candidateCount,
         prompt: prompt.trim() || undefined,
+        llmHistoryCount,
       });
       if (res?.code === 200 && res.data) {
         setResult(res.data);
@@ -216,6 +218,7 @@ export function PredictionPanel({ types }: PredictionPanelProps) {
               })}
             </select>
           </div>
+          {renderHistoryCountInput()}
           <div className="col-span-2 sm:col-span-1 sm:self-end">
             <label className="block text-[11px] text-gray-500 mb-1 text-center sm:text-left">启用大模型融合分析</label>
             <div className="flex items-center justify-center sm:justify-start gap-2 h-11 sm:h-[38px]">
@@ -244,6 +247,40 @@ export function PredictionPanel({ types }: PredictionPanelProps) {
         {renderPromptInput()}
         <p className="text-[11px] text-gray-500">{currentType?.description}</p>
       </div>
+    );
+  }
+
+  // 注释：渲染 LLM 分析最近期数配置输入框
+  // 时间：2026/12/30 18:45
+  function renderHistoryCountInput() {
+    return (
+      <>
+        <div className="col-span-2 sm:col-span-1">
+          <label className="block text-[11px] text-gray-500 mb-1">LLM 分析最近期数 (建议 200)</label>
+          <input
+            type="number"
+            min={10}
+            max={5000}
+            step={10}
+            disabled={!includeLlm}
+            value={llmHistoryCount}
+            onChange={function handleHistoryCountChange(e) {
+              const next = Number(e.target.value);
+              if (!Number.isFinite(next)) {
+                setLlmHistoryCount(200);
+                return;
+              }
+              setLlmHistoryCount(Math.max(1, Math.min(5000, Math.floor(next))));
+            }}
+            className="w-full sm:w-32 bg-[#0f131b] border border-[#2a3140] focus:border-rose-500 rounded-lg px-3 py-2.5 sm:py-2 text-base sm:text-sm text-white placeholder-gray-600 focus:outline-none disabled:opacity-50"
+          />
+        </div>
+        {includeLlm && llmHistoryCount > 200 && (
+          <p className="col-span-2 text-[11px] text-amber-300/90 leading-relaxed">
+            当前配置 {llmHistoryCount} 期，超过建议的 200 期：上下文过长会导致 LLM 分析准确度下降、可信度降低，请谨慎使用。
+          </p>
+        )}
+      </>
     );
   }
 
@@ -306,6 +343,11 @@ export function PredictionPanel({ types }: PredictionPanelProps) {
           </div>
           {renderNumberRow(result.lotteryType, result.recommendedFrontNumbers, result.recommendedBackNumbers, 'lg')}
           <p className="text-xs text-gray-400">{result.localEngineDesc}</p>
+          {result.llmHistoryWarning && (
+            <div className="rounded-xl bg-amber-500/10 border border-amber-500/30 px-3 py-2 text-[11px] text-amber-200">
+              {result.llmHistoryWarning}
+            </div>
+          )}
           {result.llmUsed && result.llmResult ? renderLlmCard() : renderLlmFallback()}
           <p className="text-[11px] text-amber-300/80 leading-relaxed border-t border-[#2a3140] pt-3">{result.disclaimer}</p>
         </div>

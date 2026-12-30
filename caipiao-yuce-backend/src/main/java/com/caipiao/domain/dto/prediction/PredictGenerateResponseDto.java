@@ -66,6 +66,9 @@ public class PredictGenerateResponseDto {
     @Schema(description = "大模型原始返回内容")
     private String llmReply;
 
+    @Schema(description = "大模型分析期数过大时的提示信息")
+    private String llmHistoryWarning;
+
     @Schema(description = "大模型未使用/调用失败的原因")
     private String llmError;
 

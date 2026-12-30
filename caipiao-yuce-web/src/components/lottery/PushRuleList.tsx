@@ -25,6 +25,7 @@ interface RuleFormState {
   lotteryTypes: string[];
   includeLlm: boolean;
   candidateCount: number;
+  llmHistoryCount: number;
   channels: string[];
 }
 
@@ -53,6 +54,7 @@ const EMPTY_RULE_FORM: RuleFormState = {
   lotteryTypes: ['SSQ', 'DLT'],
   includeLlm: true,
   candidateCount: 5,
+  llmHistoryCount: 200,
   channels: ['DINGTALK'],
 };
 
@@ -144,6 +146,7 @@ export function PushRuleList({ types, rules, onChanged, onPredictionGenerated }:
       lotteryTypes: [...rule.lotteryTypes],
       includeLlm: rule.includeLlm,
       candidateCount: rule.candidateCount || 5,
+      llmHistoryCount: rule.llmHistoryCount || 200,
       channels: rule.channels.length > 0 ? [rule.channels[0]] : ['DINGTALK'],
     });
     setEditorOpen(true);
@@ -186,6 +189,7 @@ export function PushRuleList({ types, rules, onChanged, onPredictionGenerated }:
         lotteryTypes: form.lotteryTypes,
         includeLlm: form.includeLlm,
         candidateCount: form.candidateCount,
+        llmHistoryCount: form.llmHistoryCount,
         channels: form.channels,
       });
       if (res?.code === 200) {
@@ -216,6 +220,7 @@ export function PushRuleList({ types, rules, onChanged, onPredictionGenerated }:
         lotteryTypes: rule.lotteryTypes,
         includeLlm: rule.includeLlm,
         candidateCount: rule.candidateCount,
+        llmHistoryCount: rule.llmHistoryCount || 200,
         channels: rule.channels.length > 0 ? [rule.channels[0]] : ['DINGTALK'],
       });
       if (res?.code === 200) {
@@ -392,6 +397,7 @@ export function PushRuleList({ types, rules, onChanged, onPredictionGenerated }:
               })}
             </select>
           </div>
+          {renderLlmHistoryCountField()}
           <div className="pt-4">
             <div className="flex items-center gap-2">
               <Switch
@@ -421,6 +427,36 @@ export function PushRuleList({ types, rules, onChanged, onPredictionGenerated }:
             </div>
           </div>
         </div>
+      </div>
+    );
+  }
+
+  // 注释：渲染推送规则的 LLM 分析期数配置
+  // 时间：2026/12/30 18:55
+  function renderLlmHistoryCountField() {
+    return (
+      <div>
+        <label className="block text-[11px] text-gray-500 mb-1">LLM 分析期数 (建议 200)</label>
+        <input
+          type="number"
+          min={10}
+          max={5000}
+          step={10}
+          disabled={!form.includeLlm}
+          value={form.llmHistoryCount}
+          onChange={function handleHistoryCountChange(e) {
+            const next = Number(e.target.value);
+            if (!Number.isFinite(next)) {
+              setForm({ ...form, llmHistoryCount: 200 });
+              return;
+            }
+            setForm({ ...form, llmHistoryCount: Math.max(1, Math.min(5000, Math.floor(next))) });
+          }}
+          className="w-32 bg-[#0f131b] border border-[#2a3140] focus:border-rose-500 rounded-lg px-3 py-2 text-sm text-white focus:outline-none disabled:opacity-50"
+        />
+        {form.includeLlm && form.llmHistoryCount > 200 && (
+          <p className="mt-1 text-[11px] text-amber-300/90">超过 200 期，LLM 分析准确度与可信度会降低</p>
+        )}
       </div>
     );
   }
@@ -563,7 +599,7 @@ export function PushRuleList({ types, rules, onChanged, onPredictionGenerated }:
           <span className="text-amber-300 font-medium">{formatWeekdays(rule.weekdays)} · {rule.pushTime}</span>
           <span>彩种：{rule.lotteryTypes.map(getTypeName).join('、') || '--'}</span>
           <span>渠道：{formatChannels(rule.channels)}</span>
-          <span>候选 {rule.candidateCount} 注 · 大模型{rule.includeLlm ? '开启' : '关闭'}</span>
+          <span>候选 {rule.candidateCount} 注 · 大模型{rule.includeLlm ? `开启（分析 ${rule.llmHistoryCount || 200} 期）` : '关闭'}</span>
         </div>
         {rule.lastPushTime && (
           <div className="rounded-lg bg-[#0f131b] border border-[#242b39] px-3 py-2 text-[11px] text-gray-400 space-y-0.5">

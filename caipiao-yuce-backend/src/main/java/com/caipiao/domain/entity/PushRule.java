@@ -41,6 +41,9 @@ public class PushRule implements Serializable {
     @Schema(description = "本地候选注数 (1~10)")
     private Integer candidateCount;
 
+    @Schema(description = "LLM 分析最近期数 (默认 200)")
+    private Integer llmHistoryCount;
+
     @Schema(description = "推送渠道 (逗号分隔，DINGTALK/FEISHU)")
     private String channels;
 

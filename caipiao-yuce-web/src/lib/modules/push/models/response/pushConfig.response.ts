@@ -17,6 +17,7 @@ export interface PushRuleItem {
   lotteryTypes: string[]
   includeLlm: boolean
   candidateCount: number
+  llmHistoryCount?: number | null
   channels: string[]
   lastPushTime: string
   lastPushResult: string

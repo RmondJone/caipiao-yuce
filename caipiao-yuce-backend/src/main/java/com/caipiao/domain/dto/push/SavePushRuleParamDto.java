@@ -45,6 +45,11 @@ public class SavePushRuleParamDto {
     @Schema(description = "本地候选注数 (1~10)", example = "5")
     private Integer candidateCount = 5;
 
+    @Min(value = 1, message = "LLM 分析期数最少为 1")
+    @Max(value = 5000, message = "LLM 分析期数最多为 5000")
+    @Schema(description = "LLM 分析最近期数 (默认 200，超过 200 时分析准确度与可信度会降低)", example = "200")
+    private Integer llmHistoryCount = 200;
+
     @NotEmpty(message = "请至少选择一个推送渠道")
     @Schema(description = "推送渠道列表: DINGTALK / FEISHU", example = "[\"DINGTALK\"]")
     private List<String> channels;

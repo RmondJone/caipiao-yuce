@@ -151,6 +151,8 @@ public class PredictionPushService {
             param.setIncludeLlm(rule.getIncludeLlm() == null || rule.getIncludeLlm() == 1);
             int candidateCount = rule.getCandidateCount() == null ? 5 : rule.getCandidateCount();
             param.setCandidateCount(Math.max(1, Math.min(candidateCount, 10)));
+            int llmHistoryCount = rule.getLlmHistoryCount() == null ? 200 : rule.getLlmHistoryCount();
+            param.setLlmHistoryCount(Math.max(1, Math.min(llmHistoryCount, 5000)));
             PredictGenerateResponseDto response = predictionService.generate(userId, param);
             return toLotteryResult(response);
         } catch (Exception e) {

@@ -83,6 +83,18 @@ public class PredictionService {
         }
 
         boolean includeLlm = param.getIncludeLlm() == null || param.getIncludeLlm();
+        int totalDrawCount = allDesc.size();
+        int requestedHistoryCount = param.getLlmHistoryCount() == null ? 200 : param.getLlmHistoryCount();
+        if (requestedHistoryCount < 1) {
+            requestedHistoryCount = 200;
+        }
+        int effectiveHistoryCount = Math.min(requestedHistoryCount, totalDrawCount);
+        String llmHistoryWarning = null;
+        if (includeLlm && effectiveHistoryCount > 200) {
+            llmHistoryWarning = "发送给大模型的原始开奖明细为 " + effectiveHistoryCount
+                    + " 期，超过建议的 200 期，长上下文可能导致 LLM 分析不准、可信度下降";
+        }
+
         LlmPredictionDto llmResult = null;
         String llmError = null;
         String llmPrompt = null;
@@ -99,7 +111,8 @@ public class PredictionService {
         } else {
             llmPrompt = customPrompt;
             String systemPrompt = llmPromptBuilder.buildSystemPrompt();
-            String userPrompt = llmPromptBuilder.buildUserPrompt(type, targetIssue, allDesc, local, customPrompt);
+            String userPrompt = llmPromptBuilder.buildUserPrompt(
+                    type, targetIssue, allDesc, local, customPrompt, effectiveHistoryCount);
             llmRequestPrompt = buildRequestPrompt(systemPrompt, userPrompt);
             LlmChatResult chatResult = llmClientRouter.chatActive(systemPrompt, userPrompt);
             if (!chatResult.isSuccess()) {
@@ -173,6 +186,7 @@ public class PredictionService {
                 .llmResult(llmResult)
                 .llmPrompt(llmPrompt)
                 .llmReply(llmReply)
+                .llmHistoryWarning(llmHistoryWarning)
                 .llmError(llmError)
                 .disclaimer(DISCLAIMER)
                 .createTime(record.getCreateTime().format(DATE_TIME_FORMATTER))

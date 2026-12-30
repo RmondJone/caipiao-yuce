@@ -7,5 +7,6 @@ export interface SavePushRuleRequest {
   lotteryTypes: string[]
   includeLlm: boolean
   candidateCount: number
+  llmHistoryCount?: number
   channels: string[]
 }

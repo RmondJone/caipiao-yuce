@@ -81,6 +81,8 @@ public class PushRuleService {
         List<String> channels = normalizeChannels(param.getChannels());
         int candidateCount = param.getCandidateCount() == null
                 ? 5 : Math.max(1, Math.min(param.getCandidateCount(), 10));
+        int llmHistoryCount = param.getLlmHistoryCount() == null
+                ? 200 : Math.max(1, Math.min(param.getLlmHistoryCount(), 5000));
 
         if (param.getId() == null) {
             PushRule rule = new PushRule();
@@ -91,6 +93,7 @@ public class PushRuleService {
             rule.setLotteryTypes(String.join(",", lotteryTypes));
             rule.setIncludeLlm(Boolean.FALSE.equals(param.getIncludeLlm()) ? 0 : 1);
             rule.setCandidateCount(candidateCount);
+            rule.setLlmHistoryCount(llmHistoryCount);
             rule.setChannels(String.join(",", channels));
             pushRuleMapper.insert(rule);
             log.info("新增定时预测推送规则: id={}, name={}, weekdays={}, time={}, channels={}",
@@ -106,6 +109,7 @@ public class PushRuleService {
         existing.setLotteryTypes(String.join(",", lotteryTypes));
         existing.setIncludeLlm(Boolean.FALSE.equals(param.getIncludeLlm()) ? 0 : 1);
         existing.setCandidateCount(candidateCount);
+        existing.setLlmHistoryCount(llmHistoryCount);
         existing.setChannels(String.join(",", channels));
         pushRuleMapper.updateById(existing);
         log.info("更新定时预测推送规则: id={}, name={}, enabled={}, weekdays={}, time={}",
@@ -205,6 +209,7 @@ public class PushRuleService {
                 .lotteryTypes(lotteryTypes)
                 .includeLlm(rule.getIncludeLlm() == null || rule.getIncludeLlm() == 1)
                 .candidateCount(rule.getCandidateCount() == null ? 5 : rule.getCandidateCount())
+                .llmHistoryCount(rule.getLlmHistoryCount() == null ? 200 : rule.getLlmHistoryCount())
                 .channels(parseChannels(rule.getChannels()))
                 .lastPushTime(rule.getLastPushTime() != null ? rule.getLastPushTime().format(DATE_TIME_FORMATTER) : "")
                 .lastPushResult(rule.getLastPushResult() == null ? "" : rule.getLastPushResult())
