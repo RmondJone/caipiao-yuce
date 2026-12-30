@@ -3,4 +3,5 @@ export interface PredictGenerateRequest {
   targetIssue?: string;
   includeLlm?: boolean;
   candidateCount?: number;
+  prompt?: string;
 }

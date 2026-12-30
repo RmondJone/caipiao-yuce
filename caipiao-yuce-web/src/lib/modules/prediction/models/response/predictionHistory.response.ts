@@ -12,6 +12,9 @@ export interface PredictionRecordItem {
   llmModel?: string | null;
   llmConfidence?: number | null;
   llmReasoning?: string | null;
+  llmPrompt?: string | null;
+  llmReply?: string | null;
+  llmError?: string | null;
   localCandidates: PredictionCandidate[];
   drawn?: boolean;
   won?: boolean;

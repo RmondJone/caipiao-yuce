@@ -153,26 +153,44 @@ export function PredictionHistoryDetail({ item }: PredictionHistoryDetailProps) 
   // 注释：渲染当时大模型分析信息
   // 时间：2026/12/30 20:00
   function renderLlmSection() {
-    if (!item.llmUsed) {
+    const hasLlmContent = Boolean(item.llmUsed || item.llmPrompt || item.llmReply || item.llmReasoning);
+    if (!hasLlmContent) {
       return (
         <div className="rounded-xl bg-[#10141c] border border-[#242b39] p-3 text-[11px] text-gray-500">
           本次预测未启用大模型融合，结果由本地统计引擎生成
+          {item.llmError && item.llmError !== '本次未请求大模型融合' && (
+            <span className="block mt-1 text-amber-300/90">原因：{item.llmError}</span>
+          )}
         </div>
       );
     }
+    const replyText = item.llmReply || item.llmReasoning;
     return (
       <div className="rounded-xl bg-[#10141c] border border-sky-500/30 p-3 space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-sky-300">
             <BrainCircuit className="w-3.5 h-3.5" />
             大模型融合 · {item.llmProvider || '--'} / {item.llmModel || '--'}
+            {!item.llmUsed && <span className="text-amber-300/90 font-normal">（解析失败，已降级本地算法）</span>}
           </span>
           {item.llmConfidence != null && (
             <span className="px-2 py-0.5 rounded-md bg-sky-500/15 text-sky-300 text-[11px]">置信度 {item.llmConfidence}%</span>
           )}
         </div>
-        {item.llmReasoning && (
-          <p className="text-[11px] text-gray-300 leading-relaxed whitespace-pre-wrap">{item.llmReasoning}</p>
+        {item.llmPrompt && (
+          <div className="rounded-lg bg-[#0b0f16] border border-[#242b39] px-2.5 py-2">
+            <div className="text-[11px] text-gray-500 mb-1">预测提示词</div>
+            <p className="text-[11px] text-gray-300 leading-relaxed whitespace-pre-wrap break-words">{item.llmPrompt}</p>
+          </div>
+        )}
+        {replyText && (
+          <div className="rounded-lg bg-[#0b0f16] border border-[#242b39] px-2.5 py-2">
+            <div className="text-[11px] text-gray-500 mb-1">LLM 回复</div>
+            <p className="text-[11px] text-gray-300 leading-relaxed whitespace-pre-wrap break-words">{replyText}</p>
+          </div>
+        )}
+        {item.llmError && item.llmError !== '本次未请求大模型融合' && (
+          <p className="text-[11px] text-amber-300/90 break-words">{item.llmError}</p>
         )}
       </div>
     );

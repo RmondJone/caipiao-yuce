@@ -152,7 +152,7 @@ export class NetWorkController {
 
   /// 注释：生成下期号码预测
   static async generatePrediction(request: PredictGenerateRequest): Promise<ApiResponse<PredictGenerateResponse>> {
-    return post<PredictGenerateResponse>('/api/predict/generate', request, { timeout: 95000 });
+    return post<PredictGenerateResponse>('/api/predict/generate', request, { timeout: 200000 });
   }
 
   /// 注释：查询预测历史
@@ -217,6 +217,6 @@ export class NetWorkController {
 
   /// 注释：立即执行指定推送规则
   static async executePush(request: ExecutePushRequest): Promise<ApiResponse<PushExecuteResultResponse>> {
-    return post<PushExecuteResultResponse>('/api/push/execute', request, { timeout: 200000 });
+    return post<PushExecuteResultResponse>('/api/push/execute', request, { timeout: 420000 });
   }
 }

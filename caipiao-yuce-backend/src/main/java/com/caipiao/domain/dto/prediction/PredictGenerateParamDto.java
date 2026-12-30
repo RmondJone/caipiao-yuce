@@ -20,4 +20,7 @@ public class PredictGenerateParamDto {
 
     @Schema(description = "本地候选注数 (1~10)", example = "5")
     private Integer candidateCount = 5;
+
+    @Schema(description = "自定义预测提示词 (可选，将作为额外要求追加给大模型)", example = "重点关注冷号回补，蓝球优先选择小号")
+    private String prompt;
 }

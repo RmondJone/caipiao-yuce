@@ -16,14 +16,16 @@ public class LlmPromptBuilder {
     public String buildSystemPrompt() {
         return "你是一名严谨的彩票数据分析师，只基于历史统计数据做娱乐性趋势分析。"
                 + "彩票每期开奖均为独立随机事件，历史统计不能保证未来结果，你必须保持理性、不夸大预测能力。"
-                + "你必须只输出一个合法 JSON 对象，不要输出 Markdown 代码块、解释文字或额外符号。";
+                + "你必须只输出一个合法 JSON 对象，不要输出 Markdown 代码块、解释文字、思考过程或额外符号。"
+                + "JSON 必须一次性完整输出，字符串中的双引号必须转义，禁止在 JSON 前后添加任何说明。";
     }
 
     public String buildUserPrompt(
             LotteryType type,
             String targetIssue,
             List<LotteryDraw> recentDesc,
-            LocalPredictionResult local
+            LocalPredictionResult local,
+            String customPrompt
     ) {
         StringBuilder sb = new StringBuilder();
         sb.append("请为【").append(type.getDisplayName()).append("】预测第 ").append(targetIssue).append(" 期号码。\n");
@@ -52,10 +54,17 @@ public class LlmPromptBuilder {
                     .append(candidate.getScore()).append("\n");
         }
 
-        sb.append("\n请综合以上全部 ").append(recentDesc.size()).append(" 期历史开奖数据的冷热号、遗漏回补、奇偶与大小区间分布，给出你的推荐。输出 JSON 格式严格如下：\n");
+        if (customPrompt != null && !customPrompt.isBlank()) {
+            sb.append("\n用户自定义预测要求（请在遵守号码规则与 JSON 输出格式的前提下优先满足）：\n");
+            sb.append(customPrompt.trim()).append("\n");
+        }
+
+        sb.append("\n请综合以上全部 ").append(recentDesc.size())
+                .append(" 期历史开奖数据的冷热号、遗漏回补、奇偶与大小区间分布，给出你的推荐。输出 JSON 格式严格如下：\n");
         sb.append("{\"frontNumbers\":[...],\"backNumbers\":[...],\"confidence\":0到100的整数,")
                 .append("\"reasoning\":\"不超过200字的中文分析理由\",\"alternatives\":[{\"frontNumbers\":[...],\"backNumbers\":[...]}]}\n");
         sb.append("alternatives 最多2组，可选。请务必确保号码个数、范围、去重全部符合规则。");
+        sb.append("只输出上述 JSON 对象本身，不要输出任何思考过程、Markdown 标记或额外文字。");
         return sb.toString();
     }
 

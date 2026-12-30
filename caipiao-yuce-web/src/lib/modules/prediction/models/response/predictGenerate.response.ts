@@ -31,6 +31,8 @@ export interface PredictGenerateResponse {
   llmProvider?: string | null;
   llmModel?: string | null;
   llmResult?: LlmPrediction | null;
+  llmPrompt?: string | null;
+  llmReply?: string | null;
   llmError?: string | null;
   disclaimer: string;
   createTime: string;

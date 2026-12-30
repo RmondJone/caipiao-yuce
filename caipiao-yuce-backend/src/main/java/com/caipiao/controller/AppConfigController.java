@@ -84,6 +84,7 @@ public class AppConfigController {
         return Result.success(LlmProviderListResponseDto.builder()
                 .llmEnabled(llmClientRouter.isLlmEnabled())
                 .activeProvider(llmClientRouter.getActiveProvider().getCode())
+                .thinkingEffort(llmClientRouter.getThinkingEffort())
                 .providers(providers)
                 .build());
     }

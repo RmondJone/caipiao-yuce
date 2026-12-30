@@ -23,6 +23,7 @@ export function LlmSettingsPanel() {
   const [loading, setLoading] = useState<boolean>(true);
   const [llmEnabled, setLlmEnabled] = useState<boolean>(false);
   const [activeProvider, setActiveProvider] = useState<string>('DEEPSEEK');
+  const [thinkingEffort, setThinkingEffort] = useState<string>('low');
   const [providers, setProviders] = useState<LlmProviderItem[]>([]);
   const [selectedProvider, setSelectedProvider] = useState<string>('DEEPSEEK');
   const [form, setForm] = useState<ProviderFormState>(EMPTY_FORM);
@@ -30,6 +31,7 @@ export function LlmSettingsPanel() {
   const [saving, setSaving] = useState<boolean>(false);
   const [togglingLlm, setTogglingLlm] = useState<boolean>(false);
   const [changingProvider, setChangingProvider] = useState<boolean>(false);
+  const [changingEffort, setChangingEffort] = useState<boolean>(false);
   const [testResult, setTestResult] = useState<CheckLlmResponse | null>(null);
 
   const currentProvider = providers.find(function findProvider(item) {
@@ -50,6 +52,7 @@ export function LlmSettingsPanel() {
       setProviders(data.providers || []);
       setLlmEnabled(Boolean(data.llmEnabled));
       setActiveProvider(data.activeProvider || 'DEEPSEEK');
+      setThinkingEffort(data.thinkingEffort || 'low');
       const targetCode = preferProvider || data.activeProvider || data.providers?.[0]?.provider || 'DEEPSEEK';
       setSelectedProvider(targetCode);
       const target = (data.providers || []).find(function match(item) {
@@ -153,6 +156,23 @@ export function LlmSettingsPanel() {
     }
   }
 
+  // 注释：切换大模型思考强度并立即保存生效
+  // 时间：2026/12/30 17:45
+  async function handleChangeThinkingEffort(nextEffort: string) {
+    const previous = thinkingEffort;
+    setThinkingEffort(nextEffort);
+    setChangingEffort(true);
+    try {
+      await saveConfig('LLM_THINKING_EFFORT', nextEffort, 0);
+      showToast('思考强度已更新并立即生效', 'success');
+    } catch (err) {
+      setThinkingEffort(previous);
+      showToast(err instanceof Error ? err.message : '切换思考强度失败', 'error');
+    } finally {
+      setChangingEffort(false);
+    }
+  }
+
   // 注释：测试当前表单配置的连通性
   // 时间：2026/12/30 10:00
   async function handleTest() {
@@ -225,7 +245,7 @@ export function LlmSettingsPanel() {
             大模型融合预测总开关
           </div>
           <p className="text-[11px] text-gray-500">
-            开启后，生成预测时会调用当前启用厂商的大模型进行融合分析；未配置 Key 或调用失败时自动降级为本地统计结果。开关与默认厂商切换后立即生效，无需额外保存。
+            开启后，生成预测时会调用当前启用厂商的大模型进行融合分析；未配置 Key 或调用失败时自动降级为本地统计结果。开关与默认厂商切换后立即生效，无需额外保存。思考强度会按当前厂商/模型自动适配为对应参数，不支持的模型自动忽略。
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-4 sm:gap-5">
@@ -253,6 +273,21 @@ export function LlmSettingsPanel() {
               {providers.map(function renderOption(provider) {
                 return <option key={provider.provider} value={provider.provider}>{provider.displayName}</option>;
               })}
+            </select>
+          </div>
+          <div className="flex items-center gap-2">
+            <span className="text-xs text-gray-500">思考强度</span>
+            <select
+              value={thinkingEffort}
+              disabled={changingEffort}
+              onChange={function handleEffortChange(e) {
+                handleChangeThinkingEffort(e.target.value);
+              }}
+              className="bg-[#0f131b] border border-[#2a3140] rounded-lg px-3 py-1.5 text-xs text-white focus:outline-none focus:border-rose-500 disabled:opacity-50"
+            >
+              <option value="low">low（默认，更快更省）</option>
+              <option value="medium">medium</option>
+              <option value="high">high（更充分但更慢）</option>
             </select>
           </div>
         </div>

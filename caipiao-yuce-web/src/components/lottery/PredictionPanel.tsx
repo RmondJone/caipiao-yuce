@@ -24,6 +24,7 @@ export function PredictionPanel({ types }: PredictionPanelProps) {
   const { showToast } = useToast();
   const [selectedType, setSelectedType] = useState<string>(types[0]?.code || 'SSQ');
   const [targetIssue, setTargetIssue] = useState<string>('');
+  const [prompt, setPrompt] = useState<string>('');
   const [includeLlm, setIncludeLlm] = useState<boolean>(true);
   const [candidateCount, setCandidateCount] = useState<number>(5);
   const [generating, setGenerating] = useState<boolean>(false);
@@ -121,6 +122,7 @@ export function PredictionPanel({ types }: PredictionPanelProps) {
         targetIssue: targetIssue.trim() || undefined,
         includeLlm,
         candidateCount,
+        prompt: prompt.trim() || undefined,
       });
       if (res?.code === 200 && res.data) {
         setResult(res.data);
@@ -239,7 +241,31 @@ export function PredictionPanel({ types }: PredictionPanelProps) {
             {generating ? '正在分析历史数据...' : '生成下期预测'}
           </button>
         </div>
+        {renderPromptInput()}
         <p className="text-[11px] text-gray-500">{currentType?.description}</p>
+      </div>
+    );
+  }
+
+  // 注释：渲染自定义预测提示词输入框
+  // 时间：2026/12/30 17:30
+  function renderPromptInput() {
+    return (
+      <div>
+        <label className="block text-[11px] text-gray-500 mb-1">
+          预测提示词 (可选，仅启用大模型融合时生效，如：重点关注冷号回补，蓝球优先选择小号)
+        </label>
+        <textarea
+          value={prompt}
+          maxLength={2000}
+          rows={2}
+          disabled={!includeLlm}
+          onChange={function handlePromptChange(e) {
+            setPrompt(e.target.value);
+          }}
+          placeholder="请输入你希望大模型优先考虑的分析角度或选号偏好"
+          className="w-full bg-[#0f131b] border border-[#2a3140] focus:border-rose-500 rounded-lg px-3 py-2 text-sm text-white placeholder-gray-600 focus:outline-none resize-y disabled:opacity-50"
+        />
       </div>
     );
   }
@@ -308,6 +334,34 @@ export function PredictionPanel({ types }: PredictionPanelProps) {
         {renderNumberRow(result.lotteryType, llm.frontNumbers, llm.backNumbers, 'md')}
         <p className="text-xs text-gray-300 leading-relaxed whitespace-pre-wrap">{llm.reasoning || '暂无分析说明'}</p>
         {llm.alternatives && llm.alternatives.length > 0 && renderAlternatives()}
+        {renderResultLlmReply()}
+      </div>
+    );
+  }
+
+  // 注释：渲染预测结果中的提示词与大模型原始回复
+  // 时间：2026/12/30 17:30
+  function renderResultLlmReply() {
+    if (!result) {
+      return null;
+    }
+    if (!result.llmPrompt && !result.llmReply) {
+      return null;
+    }
+    return (
+      <div className="space-y-2 border-t border-[#2a3140] pt-3">
+        {result.llmPrompt && (
+          <p className="text-[11px] text-gray-400">
+            <span className="text-gray-500">预测提示词：</span>
+            {result.llmPrompt}
+          </p>
+        )}
+        {result.llmReply && (
+          <details className="text-[11px] text-gray-400">
+            <summary className="cursor-pointer text-gray-500 hover:text-gray-300">查看大模型原始回复</summary>
+            <p className="mt-1.5 text-gray-300 leading-relaxed whitespace-pre-wrap break-words">{result.llmReply}</p>
+          </details>
+        )}
       </div>
     );
   }
@@ -336,12 +390,24 @@ export function PredictionPanel({ types }: PredictionPanelProps) {
   // 注释：渲染未使用大模型时的提示
   // 时间：2026/12/30 10:00
   function renderLlmFallback() {
-    if (!result?.llmError) {
+    if (!result?.llmError && !result?.llmReply) {
       return null;
     }
     return (
-      <div className="rounded-xl bg-amber-500/10 border border-amber-500/30 px-3 py-2.5 text-xs text-amber-200">
-        {result.llmError}
+      <div className="rounded-xl bg-amber-500/10 border border-amber-500/30 px-3 py-2.5 space-y-2 text-xs text-amber-200">
+        {result.llmError && <p>{result.llmError}</p>}
+        {result.llmPrompt && (
+          <p className="text-[11px] text-amber-100/80">
+            <span className="text-amber-300/70">预测提示词：</span>
+            {result.llmPrompt}
+          </p>
+        )}
+        {result.llmReply && (
+          <details className="text-[11px] text-amber-100/80">
+            <summary className="cursor-pointer text-amber-300/80 hover:text-amber-200">查看大模型原始回复</summary>
+            <p className="mt-1.5 leading-relaxed whitespace-pre-wrap break-words">{result.llmReply}</p>
+          </details>
+        )}
       </div>
     );
   }
@@ -471,6 +537,41 @@ export function PredictionPanel({ types }: PredictionPanelProps) {
     });
   }
 
+  // 注释：渲染预测列表记录上的 LLM 回复区域（提示词 + 回复内容 + 失败原因）
+  // 时间：2026/12/30 17:30
+  function renderHistoryLlmReply(item: PredictionRecordItem) {
+    const reply = item.llmReply || item.llmReasoning;
+    const showError = Boolean(item.llmError && item.llmError !== '本次未请求大模型融合');
+    if (!item.llmPrompt && !reply && !showError) {
+      return null;
+    }
+    return (
+      <div className="rounded-lg bg-[#10141c] border border-sky-500/20 p-2.5 space-y-1.5">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+          <span className="inline-flex items-center gap-1 text-sky-300 font-medium">
+            <BrainCircuit className="w-3 h-3" />
+            LLM 回复
+          </span>
+          <span className="text-gray-500 truncate">
+            {item.llmUsed
+              ? `${item.llmProvider || '--'}${item.llmModel ? ` / ${item.llmModel}` : ''}`
+              : (reply ? '回复解析失败，已降级为本地算法' : '')}
+          </span>
+        </div>
+        {item.llmPrompt && (
+          <p className="text-[11px] text-gray-400 break-words">
+            <span className="text-gray-500">预测提示词：</span>
+            {item.llmPrompt}
+          </p>
+        )}
+        {reply && (
+          <p className="text-[11px] text-gray-300 leading-relaxed whitespace-pre-wrap line-clamp-3 break-words">{reply}</p>
+        )}
+        {showError && <p className="text-[11px] text-amber-300/90 break-words">{item.llmError}</p>}
+      </div>
+    );
+  }
+
   // 注释：渲染单条预测历史记录
   // 时间：2026/12/30 18:00
   function renderHistoryItem(item: PredictionRecordItem) {
@@ -523,7 +624,7 @@ export function PredictionPanel({ types }: PredictionPanelProps) {
             )}
           </div>
           {item.drawn && item.won && item.prizeRule && <p className="text-[11px] text-emerald-300/80">{item.prizeRule}</p>}
-          {item.llmReasoning && <p className="text-[11px] text-gray-500 line-clamp-2">{item.llmReasoning}</p>}
+          {renderHistoryLlmReply(item)}
           <div className="flex items-center justify-end gap-1 text-[11px] text-gray-500 pt-0.5">
             {expanded ? '收起详情' : '点击查看当时预测结果与候选命中详情'}
             <ChevronDown className={`w-3.5 h-3.5 transition-transform ${expanded ? 'rotate-180' : ''}`} />

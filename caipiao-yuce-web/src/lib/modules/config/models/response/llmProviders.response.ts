@@ -15,5 +15,6 @@ export interface LlmProviderItem {
 export interface LlmProvidersResponse {
   llmEnabled: boolean;
   activeProvider: string;
+  thinkingEffort?: string | null;
   providers: LlmProviderItem[];
 }

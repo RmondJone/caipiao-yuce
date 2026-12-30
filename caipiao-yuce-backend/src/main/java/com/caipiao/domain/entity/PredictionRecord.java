@@ -56,6 +56,15 @@ public class PredictionRecord implements Serializable {
     @Schema(description = "大模型分析理由")
     private String llmReasoning;
 
+    @Schema(description = "用户自定义预测提示词")
+    private String llmPrompt;
+
+    @Schema(description = "大模型原始返回内容")
+    private String llmReply;
+
+    @Schema(description = "大模型未使用或调用解析失败原因")
+    private String llmError;
+
     @Schema(description = "创建时间")
     private LocalDateTime createTime;
 }

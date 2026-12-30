@@ -17,5 +17,6 @@ public class LlmChatResult {
     private String model;
     private String baseUrl;
     private long elapsedMs;
+    private String stopReason;
     private String error;
 }

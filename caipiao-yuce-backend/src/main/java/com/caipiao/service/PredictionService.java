@@ -36,6 +36,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.regex.Pattern;
 
 @Slf4j
 @Service
@@ -43,6 +44,7 @@ import java.util.List;
 public class PredictionService {
 
     private static final DateTimeFormatter DATE_TIME_FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
+    private static final Pattern THINK_BLOCK_PATTERN = Pattern.compile("(?is)<think(?:ing)?>.*?</think(?:ing)?>");
     private static final String DISCLAIMER = "彩票开奖属于独立随机事件，以上预测仅基于历史统计与模型分析，仅供研究与娱乐参考，不构成任何投注建议，请理性购彩。";
 
     private final LotteryDrawService lotteryDrawService;
@@ -71,9 +73,21 @@ public class PredictionService {
 
         LocalPredictionResult local = localPredictionEngine.generate(type, allDesc, candidateCount, targetIssue);
 
+        String customPrompt = param.getPrompt() == null ? null : param.getPrompt().trim();
+        if (customPrompt != null && customPrompt.isEmpty()) {
+            customPrompt = null;
+        }
+        if (customPrompt != null && customPrompt.length() > 2000) {
+            throw new BusinessException(ResultCode.BAD_REQUEST.getCode(), "预测提示词不能超过 2000 字");
+        }
+
         boolean includeLlm = param.getIncludeLlm() == null || param.getIncludeLlm();
         LlmPredictionDto llmResult = null;
         String llmError = null;
+        String llmPrompt = null;
+        String llmReply = null;
+        String llmProvider = null;
+        String llmModel = null;
         boolean llmUsed = false;
 
         if (!includeLlm) {
@@ -81,19 +95,25 @@ public class PredictionService {
         } else if (!llmClientRouter.isLlmEnabled()) {
             llmError = "尚未开启大模型融合预测，请前往「大模型接入」开启并配置 API Key";
         } else {
+            llmPrompt = customPrompt;
             String systemPrompt = llmPromptBuilder.buildSystemPrompt();
-            String userPrompt = llmPromptBuilder.buildUserPrompt(type, targetIssue, allDesc, local);
+            String userPrompt = llmPromptBuilder.buildUserPrompt(type, targetIssue, allDesc, local, customPrompt);
             LlmChatResult chatResult = llmClientRouter.chatActive(systemPrompt, userPrompt);
             if (!chatResult.isSuccess()) {
                 llmError = "大模型调用失败: " + chatResult.getError();
             } else {
+                llmProvider = chatResult.getProvider();
+                llmModel = chatResult.getModel();
+                llmReply = chatResult.getContent();
                 try {
                     llmResult = parseLlmResult(type, chatResult);
-                    llmResult.setProvider(chatResult.getProvider());
-                    llmResult.setModel(chatResult.getModel());
+                    llmResult.setProvider(llmProvider);
+                    llmResult.setModel(llmModel);
                     llmUsed = true;
                 } catch (Exception e) {
-                    log.warn("解析大模型预测结果失败: {}", e.getMessage());
+                    log.warn("解析大模型预测结果失败: {}, provider={}, model={}, stopReason={}, rawContent={}",
+                            e.getMessage(), chatResult.getProvider(), chatResult.getModel(),
+                            chatResult.getStopReason(), preview(llmReply, 1000));
                     llmError = "大模型返回内容解析失败: " + e.getMessage();
                 }
             }
@@ -119,12 +139,15 @@ public class PredictionService {
         record.setAlternativesJson(writeJson(llmResult != null ? llmResult.getAlternatives() : new ArrayList<>()));
         record.setLocalCandidatesJson(writeJson(local.getCandidates()));
         record.setLlmUsed(llmUsed ? 1 : 0);
+        record.setLlmProvider(llmProvider != null ? llmProvider : (llmResult != null ? llmResult.getProvider() : null));
+        record.setLlmModel(llmModel != null ? llmModel : (llmResult != null ? llmResult.getModel() : null));
         if (llmResult != null) {
-            record.setLlmProvider(llmResult.getProvider());
-            record.setLlmModel(llmResult.getModel());
             record.setLlmConfidence(llmResult.getConfidence());
             record.setLlmReasoning(llmResult.getReasoning());
         }
+        record.setLlmPrompt(llmPrompt);
+        record.setLlmReply(llmReply);
+        record.setLlmError(truncate(llmError, 480));
         record.setCreateTime(LocalDateTime.now());
         predictionRecordMapper.insert(record);
 
@@ -141,9 +164,11 @@ public class PredictionService {
                 .frontStats(local.getFrontStats())
                 .backStats(local.getBackStats())
                 .llmUsed(llmUsed)
-                .llmProvider(llmResult != null ? llmResult.getProvider() : null)
-                .llmModel(llmResult != null ? llmResult.getModel() : null)
+                .llmProvider(record.getLlmProvider())
+                .llmModel(record.getLlmModel())
                 .llmResult(llmResult)
+                .llmPrompt(llmPrompt)
+                .llmReply(llmReply)
                 .llmError(llmError)
                 .disclaimer(DISCLAIMER)
                 .createTime(record.getCreateTime().format(DATE_TIME_FORMATTER))
@@ -202,6 +227,9 @@ public class PredictionService {
                 .llmModel(record.getLlmModel())
                 .llmConfidence(record.getLlmConfidence())
                 .llmReasoning(record.getLlmReasoning())
+                .llmPrompt(record.getLlmPrompt())
+                .llmReply(record.getLlmReply())
+                .llmError(record.getLlmError())
                 .localCandidates(localCandidates)
                 .createTime(record.getCreateTime() != null ? record.getCreateTime().format(DATE_TIME_FORMATTER) : null);
 
@@ -291,23 +319,12 @@ public class PredictionService {
         if (content == null || content.isBlank()) {
             throw new IllegalArgumentException("大模型返回内容为空");
         }
-        String cleaned = content.trim();
-        if (cleaned.startsWith("```")) {
-            int firstLineEnd = cleaned.indexOf('\n');
-            if (firstLineEnd > 0) {
-                cleaned = cleaned.substring(firstLineEnd + 1);
-            }
-            int fenceEnd = cleaned.lastIndexOf("```");
-            if (fenceEnd >= 0) {
-                cleaned = cleaned.substring(0, fenceEnd);
-            }
+        JsonNode root = findPredictionJson(content);
+        if (root == null) {
+            String stopHint = (chatResult.getStopReason() != null && !chatResult.getStopReason().isBlank())
+                    ? "（stop_reason=" + chatResult.getStopReason() + "）" : "";
+            throw new IllegalArgumentException("未找到 JSON 对象" + stopHint + "，回复片段: " + preview(content, 160));
         }
-        int start = cleaned.indexOf('{');
-        int end = cleaned.lastIndexOf('}');
-        if (start < 0 || end <= start) {
-            throw new IllegalArgumentException("未找到 JSON 对象");
-        }
-        JsonNode root = objectMapper.readTree(cleaned.substring(start, end + 1));
         List<Integer> front = lotteryRuleService.validateAndNormalizeFront(type, readIntArray(root.path("frontNumbers")));
         List<Integer> back = lotteryRuleService.validateAndNormalizeBack(type, readIntArray(root.path("backNumbers")));
 
@@ -353,6 +370,122 @@ public class PredictionService {
             }
         }
         return list;
+    }
+
+    // 注释：从大模型回复中鲁棒地提取预测 JSON（兼容思考标签、Markdown 代码块、前后说明文字）
+    // 时间：2026/12/30 17:30
+    private JsonNode findPredictionJson(String content) {
+        String stripped = stripThinkingBlocks(content).trim();
+        JsonNode node = scanJsonObjects(stripped);
+        if (node == null && !stripped.equals(content.trim())) {
+            node = scanJsonObjects(content);
+        }
+        return node;
+    }
+
+    // 注释：去掉 <think>...</think> 等思考过程标签
+    // 时间：2026/12/30 17:30
+    private String stripThinkingBlocks(String content) {
+        if (content == null) {
+            return "";
+        }
+        return THINK_BLOCK_PATTERN.matcher(content).replaceAll("");
+    }
+
+    // 注释：扫描文本中所有平衡的 JSON 对象，优先返回包含号码字段的对象
+    // 时间：2026/12/30 17:30
+    private JsonNode scanJsonObjects(String text) {
+        if (text == null || text.isEmpty()) {
+            return null;
+        }
+        JsonNode fallback = null;
+        int from = 0;
+        while (from < text.length()) {
+            int start = text.indexOf('{', from);
+            if (start < 0) {
+                break;
+            }
+            int end = findBalancedBraceEnd(text, start);
+            if (end > start) {
+                JsonNode node = tryParseJson(text.substring(start, end + 1));
+                if (node != null && node.isObject()) {
+                    if (node.has("frontNumbers") && node.has("backNumbers")) {
+                        return node;
+                    }
+                    if (fallback == null) {
+                        fallback = node;
+                    }
+                }
+            }
+            from = start + 1;
+        }
+        return fallback;
+    }
+
+    // 注释：查找与起始左花括号匹配的右花括号位置（跳过字符串与转义字符）
+    // 时间：2026/12/30 17:30
+    private int findBalancedBraceEnd(String text, int start) {
+        int depth = 0;
+        boolean inString = false;
+        boolean escaped = false;
+        for (int i = start; i < text.length(); i++) {
+            char c = text.charAt(i);
+            if (inString) {
+                if (escaped) {
+                    escaped = false;
+                } else if (c == '\\') {
+                    escaped = true;
+                } else if (c == '"') {
+                    inString = false;
+                }
+                continue;
+            }
+            if (c == '"') {
+                inString = true;
+            } else if (c == '{') {
+                depth++;
+            } else if (c == '}') {
+                depth--;
+                if (depth == 0) {
+                    return i;
+                }
+            }
+        }
+        return -1;
+    }
+
+    // 注释：尝试解析 JSON，失败时清理尾随逗号与不可见字符后重试
+    // 时间：2026/12/30 17:30
+    private JsonNode tryParseJson(String jsonText) {
+        try {
+            return objectMapper.readTree(jsonText);
+        } catch (Exception ignored) {
+            // 继续尝试宽松修复
+        }
+        try {
+            String repaired = jsonText
+                    .replace("\uFEFF", "")
+                    .replace("\u200B", "")
+                    .replaceAll(",(\\s*[}\\]])", "$1");
+            return objectMapper.readTree(repaired);
+        } catch (Exception ignored) {
+            return null;
+        }
+    }
+
+    private String preview(String value, int maxLen) {
+        if (value == null) {
+            return "";
+        }
+        String singleLine = value.replaceAll("\\s+", " ").trim();
+        return truncate(singleLine, maxLen);
+    }
+
+    private String truncate(String value, int maxLen) {
+        if (value == null || value.length() <= maxLen) {
+            return value;
+        }
+        return value.substring(0, maxLen) + "...";
     }
 
     private String computeNextIssue(LotteryType type, String latestIssue) {

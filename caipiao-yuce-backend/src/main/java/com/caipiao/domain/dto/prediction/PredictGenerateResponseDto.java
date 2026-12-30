@@ -60,6 +60,12 @@ public class PredictGenerateResponseDto {
     @Schema(description = "大模型预测结果 (未使用时为空)")
     private LlmPredictionDto llmResult;
 
+    @Schema(description = "用户自定义预测提示词")
+    private String llmPrompt;
+
+    @Schema(description = "大模型原始返回内容")
+    private String llmReply;
+
     @Schema(description = "大模型未使用/调用失败的原因")
     private String llmError;
 
