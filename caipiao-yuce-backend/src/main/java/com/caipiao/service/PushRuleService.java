@@ -254,6 +254,9 @@ public class PushRuleService {
             }
             unique.add(normalized);
         }
+        if (unique.size() != 1) {
+            throw new BusinessException(ResultCode.BAD_REQUEST.getCode(), "每条推送规则只能选择一个推送渠道（钉钉或飞书）");
+        }
         return new ArrayList<>(unique);
     }
 

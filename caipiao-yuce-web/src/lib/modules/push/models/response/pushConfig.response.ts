@@ -3,7 +3,9 @@ export interface PushChannelConfigItem {
   displayName: string
   webhookConfigured: boolean
   webhookMasked: string
+  webhook: string
   secretConfigured: boolean
+  secret: string
 }
 
 export interface PushRuleItem {

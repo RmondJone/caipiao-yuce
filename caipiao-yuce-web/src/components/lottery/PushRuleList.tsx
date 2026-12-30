@@ -53,7 +53,7 @@ const EMPTY_RULE_FORM: RuleFormState = {
   lotteryTypes: ['SSQ', 'DLT'],
   includeLlm: true,
   candidateCount: 5,
-  channels: ['DINGTALK', 'FEISHU'],
+  channels: ['DINGTALK'],
 };
 
 // 注释：定时预测推送规则列表与编辑组件
@@ -144,7 +144,7 @@ export function PushRuleList({ types, rules, onChanged, onPredictionGenerated }:
       lotteryTypes: [...rule.lotteryTypes],
       includeLlm: rule.includeLlm,
       candidateCount: rule.candidateCount || 5,
-      channels: [...rule.channels],
+      channels: rule.channels.length > 0 ? [rule.channels[0]] : ['DINGTALK'],
     });
     setEditorOpen(true);
   }
@@ -171,8 +171,8 @@ export function PushRuleList({ types, rules, onChanged, onPredictionGenerated }:
       showToast('请至少选择一个预测彩种', 'error');
       return;
     }
-    if (form.channels.length === 0) {
-      showToast('请至少选择一个推送渠道', 'error');
+    if (form.channels.length !== 1) {
+      showToast('请选择一个推送渠道', 'error');
       return;
     }
     setSaving(true);
@@ -216,7 +216,7 @@ export function PushRuleList({ types, rules, onChanged, onPredictionGenerated }:
         lotteryTypes: rule.lotteryTypes,
         includeLlm: rule.includeLlm,
         candidateCount: rule.candidateCount,
-        channels: rule.channels,
+        channels: rule.channels.length > 0 ? [rule.channels[0]] : ['DINGTALK'],
       });
       if (res?.code === 200) {
         showToast(!rule.enabled ? '规则已启用' : '规则已停用', 'success');
@@ -355,7 +355,7 @@ export function PushRuleList({ types, rules, onChanged, onPredictionGenerated }:
             </div>
           </div>
           <div>
-            <label className="block text-[11px] text-gray-500 mb-1.5">推送渠道</label>
+            <label className="block text-[11px] text-gray-500 mb-1.5">推送渠道（二选一）</label>
             <div className="flex flex-wrap gap-2">
               {CHANNEL_OPTIONS.map(function renderChannel(item) {
                 const active = form.channels.includes(item.value);
@@ -363,8 +363,8 @@ export function PushRuleList({ types, rules, onChanged, onPredictionGenerated }:
                   <button
                     key={item.value}
                     type="button"
-                    onClick={function handleToggle() {
-                      toggleFormValue('channels', item.value);
+                    onClick={function handleSelect() {
+                      setForm({ ...form, channels: [item.value] });
                     }}
                     className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-all active:scale-[0.98] ${
                       active ? 'bg-sky-500/15 border-sky-500 text-sky-200' : 'bg-[#0f131b] border-[#2a3140] text-gray-400 hover:text-white'

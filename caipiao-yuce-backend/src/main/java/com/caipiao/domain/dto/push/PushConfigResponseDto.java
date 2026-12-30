@@ -40,7 +40,13 @@ public class PushConfigResponseDto {
         @Schema(description = "脱敏后的 Webhook 地址")
         private String webhookMasked;
 
+        @Schema(description = "当前已保存的 Webhook 地址 (用于表单回显)")
+        private String webhook;
+
         @Schema(description = "加签密钥是否已配置")
         private Boolean secretConfigured;
+
+        @Schema(description = "当前已保存的加签密钥 (用于表单回显)")
+        private String secret;
     }
 }

@@ -210,7 +210,7 @@ npm run dev
 - `push_time`：推送时间 `HH:mm`（按服务器时区，Docker 默认 `Asia/Shanghai`）
 - `lottery_types`：参与预测的彩种（默认 `SSQ,DLT`）
 - `include_llm` / `candidate_count`：是否启用大模型融合与本地候选注数
-- `channels`：推送渠道（`DINGTALK` / `FEISHU`）
+- `channels`：推送渠道（二选一：`DINGTALK` 或 `FEISHU`）
 - `last_push_time` / `last_push_result`：该规则最近一次执行时间与结果
 
 调度器每分钟检查一次已启用规则，命中「当前星期 + 当前时间」后按规则执行（Redis 按规则 + 分钟去重），生成预测并推送到已配置 Webhook 的所选渠道，同时更新规则最近执行记录与预测历史。推送内容包含推荐号码、本地引擎说明、大模型结论（置信度 / 理由 / 备选）及本地候选；支持按渠道发送测试消息与按规则「立即执行」。

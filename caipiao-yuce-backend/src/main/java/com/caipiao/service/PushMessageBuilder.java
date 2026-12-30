@@ -71,6 +71,32 @@ public class PushMessageBuilder {
                 .append(backLabel).append("：")
                 .append(formatNumbers(item.getBackNumbers()))
                 .append("**\n\n");
+        if (item.getAlternatives() != null && !item.getAlternatives().isEmpty()) {
+            builder.append("**🔁 备选组合**\n\n");
+            int altLimit = Math.min(item.getAlternatives().size(), 3);
+            for (int i = 0; i < altLimit; i++) {
+                NumberCombinationDto alt = item.getAlternatives().get(i);
+                builder.append("**")
+                        .append(frontLabel).append(" ").append(formatNumbers(alt.getFrontNumbers()))
+                        .append(" + ").append(backLabel).append(" ").append(formatNumbers(alt.getBackNumbers()))
+                        .append("**\n\n");
+            }
+        }
+        if (item.getLocalCandidates() != null && !item.getLocalCandidates().isEmpty()) {
+            builder.append("**📋 本地候选**\n\n");
+            int candidateLimit = Math.min(item.getLocalCandidates().size(), MAX_LOCAL_CANDIDATES);
+            for (int i = 0; i < candidateLimit; i++) {
+                PredictionCandidateDto candidate = item.getLocalCandidates().get(i);
+                String strategyName = candidate.getStrategyName() == null ? "候选" + (i + 1) : candidate.getStrategyName();
+                builder.append("**").append(i + 1).append(". ").append(strategyName).append("：")
+                        .append(frontLabel).append(" ").append(formatNumbers(candidate.getFrontNumbers()))
+                        .append(" + ").append(backLabel).append(" ").append(formatNumbers(candidate.getBackNumbers()));
+                if (candidate.getScore() != null) {
+                    builder.append("（评分 ").append(candidate.getScore()).append("）");
+                }
+                builder.append("**\n\n");
+            }
+        }
         if (Boolean.TRUE.equals(item.getLlmUsed()) && item.getLlmConfidence() != null) {
             builder.append("大模型置信度：").append(item.getLlmConfidence()).append("%\n\n");
         }
@@ -100,48 +126,9 @@ public class PushMessageBuilder {
             if (item.getLlmReasoning() != null && !item.getLlmReasoning().isBlank()) {
                 builder.append("分析理由：").append(truncate(item.getLlmReasoning().trim(), MAX_REASONING_LENGTH)).append("\n\n");
             }
-            if (item.getAlternatives() != null && !item.getAlternatives().isEmpty()) {
-                builder.append("备选组合：").append(formatAlternatives(item.getAlternatives(), frontLabel, backLabel)).append("\n\n");
-            }
         } else if (item.getLlmError() != null && !item.getLlmError().isBlank()) {
             builder.append("大模型说明：").append(item.getLlmError()).append("\n\n");
         }
-        if (item.getLocalCandidates() != null && !item.getLocalCandidates().isEmpty()) {
-            builder.append("本地候选：").append(formatLocalCandidates(item.getLocalCandidates(), frontLabel, backLabel)).append("\n\n");
-        }
-    }
-
-    private String formatAlternatives(List<NumberCombinationDto> alternatives, String frontLabel, String backLabel) {
-        StringBuilder builder = new StringBuilder();
-        int limit = Math.min(alternatives.size(), 3);
-        for (int i = 0; i < limit; i++) {
-            NumberCombinationDto alt = alternatives.get(i);
-            if (i > 0) {
-                builder.append("；");
-            }
-            builder.append(frontLabel).append(" ").append(formatNumbers(alt.getFrontNumbers()))
-                    .append(" + ").append(backLabel).append(" ").append(formatNumbers(alt.getBackNumbers()));
-        }
-        return builder.toString();
-    }
-
-    private String formatLocalCandidates(List<PredictionCandidateDto> candidates, String frontLabel, String backLabel) {
-        StringBuilder builder = new StringBuilder();
-        int limit = Math.min(candidates.size(), MAX_LOCAL_CANDIDATES);
-        for (int i = 0; i < limit; i++) {
-            PredictionCandidateDto candidate = candidates.get(i);
-            if (i > 0) {
-                builder.append("；");
-            }
-            String strategyName = candidate.getStrategyName() == null ? "候选" + (i + 1) : candidate.getStrategyName();
-            builder.append(i + 1).append(".").append(strategyName).append(" ")
-                    .append(frontLabel).append(" ").append(formatNumbers(candidate.getFrontNumbers()))
-                    .append(" + ").append(backLabel).append(" ").append(formatNumbers(candidate.getBackNumbers()));
-            if (candidate.getScore() != null) {
-                builder.append("（评分 ").append(candidate.getScore()).append("）");
-            }
-        }
-        return builder.toString();
     }
 
     private String formatNumbers(List<Integer> numbers) {

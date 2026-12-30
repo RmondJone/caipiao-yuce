@@ -85,7 +85,9 @@ public class PushConfigService {
                 .displayName(getChannelDisplayName(channel))
                 .webhookConfigured(!webhook.isBlank())
                 .webhookMasked(maskUrl(webhook))
+                .webhook(webhook)
                 .secretConfigured(!secret.isBlank())
+                .secret(secret)
                 .build();
     }
 
