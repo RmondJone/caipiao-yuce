@@ -10,6 +10,7 @@ import type { PredictGenerateResponse } from '@/lib/modules/prediction/models/re
 import type { PredictionRecordItem } from '@/lib/modules/prediction/models/response/predictionHistory.response';
 import { NumberBall, resolveBallTone } from './NumberBall';
 import { PredictionHistoryDetail } from './PredictionHistoryDetail';
+import { PushSettingsPanel } from './PushSettingsPanel';
 
 interface PredictionPanelProps {
   types: LotteryTypeMeta[];
@@ -585,6 +586,7 @@ export function PredictionPanel({ types }: PredictionPanelProps) {
   return (
     <div className="space-y-5">
       {renderToolbar()}
+      <PushSettingsPanel types={types} />
       {renderResult()}
       {renderHistory()}
     </div>

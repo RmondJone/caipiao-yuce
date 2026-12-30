@@ -26,12 +26,13 @@
 
 ## ✨ 项目简介
 
-**彩预测（Lottery Insight）** 是一个面向双色球（SSQ）与超级大乐透（DLT）的开奖数据分析与预测全栈系统。它把「开奖数据同步 → 本地统计建模 → 多厂商大模型融合 → 中奖核验 → 历史匹配」完整串联，开箱即用，也支持自由接入你偏好的大模型。
+**彩预测（Lottery Insight）** 是一个面向双色球（SSQ）与超级大乐透（DLT）的开奖数据分析与预测全栈系统。它把「开奖数据同步 → 本地统计建模 → 多厂商大模型融合 → 定时预测推送 → 中奖核验 → 历史匹配」完整串联，开箱即用，也支持自由接入你偏好的大模型。
 
 - 🎲 **双彩种支持**：双色球、超级大乐透官方规则全覆盖
 - 🔄 **开奖自动同步**：定时任务 + 手动触发，按「彩种 + 期号」幂等入库
 - 🧠 **本地预测引擎**：冷热号、遗漏值、冷热均衡、加权随机多策略生成候选
 - 🤖 **大模型自由接入**：GLM / DeepSeek / OpenAI / Claude / MiniMax / Kimi / Gemini 七家厂商，可独立配置与热更新
+- 📮 **定时预测推送**：每天定时为双色球 / 大乐透生成预测并推送到钉钉 / 飞书机器人，支持加签校验、测试推送与立即执行
 - 🏆 **中奖精准判定**：严格遵循官方奖级规则，一键核对任意期号
 - 📊 **历史匹配分析**：输入号码与往期逐期比对，输出命中组合分布与明细
 - 📱 **扫票一键查询**：识别彩票二维码，自动解析期号与号码并核对中奖
@@ -46,6 +47,7 @@
 |---|---|
 | **开奖数据** | 对接中国福利彩票、中国体彩网官方公开接口；支持分页拉取、定时同步（默认每天 22:00）、手动同步；保留销售额、奖池与奖级明细 |
 | **号码预测** | 基于近 N 期开奖统计频次与遗漏，默认生成 5 注候选；每注附带策略名、评分与说明，确定性种子保证结果可复现 |
+| **定时推送** | 每天按配置时间自动为双色球 / 大乐透生成预测，推送至钉钉 / 飞书自定义机器人；支持推送时间、彩种、候选注数、大模型开关、加签密钥配置，以及测试推送与立即执行 |
 | **LLM 融合分析** | 将冷热/遗漏统计与本地候选注入 Prompt，要求模型返回结构化 JSON 并校验合法性；未配置或调用失败时自动降级为本地结果 |
 | **中奖查询** | 按 SSQ / DLT 官方奖级规则判定指定期号（缺省最新一期）；支持手动选号或扫码自动识别 |
 | **历史匹配** | 统计「红球 N 个 + 蓝球 M 个」等命中组合在往期中出现的期数与明细，支持最近 N 期与最小命中过滤 |
@@ -78,20 +80,22 @@ flowchart LR
     B -->|"HTTP 抓取"| CWL["福彩官网 SSQ"]
     B -->|"HTTP 抓取"| SPT["体彩网 DLT"]
     B -->|"OpenAI / Anthropic / Gemini 协议"| LLM["大模型服务商"]
-    S["定时任务 22:00"] --> B
+    B -->|"Webhook 推送"| IM["钉钉 / 飞书机器人"]
+    S["定时任务 22:00 开奖同步"] --> B
+    S2["定时任务 每日预测推送"] --> B
 ```
 
 ### 工程结构
 
 ```text
 caipiao-yuce/
-├── caipiao-yuce-backend/   Spring Boot 3.2 后端服务（104+ Java 源文件）
+├── caipiao-yuce-backend/   Spring Boot 3.2 后端服务（118 个 Java 源文件）
 │   ├── controller/         REST 接口层（统一 Result 包装 + DTO）
 │   ├── service/            业务逻辑层（认证、预测、中奖、匹配等）
 │   ├── lottery/            彩种规则、数据源抓取与解析
 │   ├── brain/              本地统计预测引擎与 LLM 融合
 │   ├── mq/                 RabbitMQ 同步消息与监听
-│   ├── scheduler/          定时同步任务
+│   ├── scheduler/          定时任务（开奖数据同步、每日预测推送）
 │   ├── config/             安全、Redis、RabbitMQ、MyBatis Plus 配置
 │   ├── domain/             实体、DTO、VO
 │   ├── mapper/             MyBatis Plus Mapper
@@ -144,7 +148,7 @@ npm install
 npm run dev
 ```
 
-数据库表结构与 LLM 配置种子由 Flyway `V1__init_schema.sql` 自动完成。连接配置可用环境变量覆盖：`DB_HOST`、`DB_PORT`、`DB_USER`、`DB_PASSWORD`、`REDIS_HOST`、`RABBITMQ_HOST`、`CAIPIAO_AES_KEY`、`CAIPIAO_JWT_SECRET` 等，详见 `src/main/resources/application.yml`。
+数据库表结构与 LLM / 推送配置种子由 Flyway 迁移脚本（`V1__init_schema.sql`、`V2__widen_user_number_columns.sql`、`V3__predict_push_config.sql`）自动完成。连接配置可用环境变量覆盖：`DB_HOST`、`DB_PORT`、`DB_USER`、`DB_PASSWORD`、`REDIS_HOST`、`RABBITMQ_HOST`、`CAIPIAO_AES_KEY`、`CAIPIAO_JWT_SECRET` 等，详见 `src/main/resources/application.yml`。
 
 浏览器访问 **http://localhost:3400**，前端已配置 `/api/*` 代理至 `http://127.0.0.1:3401`。
 
@@ -157,7 +161,8 @@ npm run dev
 3. **同步开奖数据** — 进入「开奖数据」，选择双色球或大乐透并点击「同步最新开奖」；系统同时每天 22:00 自动同步（可通过 `LOTTERY_SYNC_ENABLED` / `LOTTERY_SYNC_CRON` 调整）
 4. **配置大模型（可选）** — 进入「大模型接入」，选择厂商，填写 API Key / Base URL / 模型名，先「测试连通性」，再开启总开关并切换默认厂商，最后「保存配置」
 5. **号码预测** — 进入「号码预测」，选择彩种与候选注数，可勾选启用大模型融合，点击「生成下期预测」
-6. **中奖查询 / 历史匹配 / 号码簿** — 按页面提示选号，或使用「扫码一键查询」识别彩票二维码
+6. **定时预测推送（可选）** — 在「号码预测」页展开「定时预测推送（钉钉 / 飞书）」，填写机器人 Webhook 与加签密钥，选择推送时间与彩种，先「测试推送」验证，再开启总开关并保存
+7. **中奖查询 / 历史匹配 / 号码簿** — 按页面提示选号，或使用「扫码一键查询」识别彩票二维码
 
 ---
 
@@ -189,6 +194,22 @@ npm run dev
 
 ---
 
+## 📮 定时预测推送
+
+配置入口位于「号码预测」页的「定时预测推送（钉钉 / 飞书）」面板，配置项存储在 `t_system_config` 的 `PUSH` 分组，Webhook 与加签密钥使用 **AES-256-GCM** 加密落库：
+
+- `PUSH_ENABLED`：定时推送总开关（默认 `false`）
+- `PUSH_TIME`：每日推送时间，格式 `HH:mm`（默认 `09:00`，按服务器时区，Docker 默认 `Asia/Shanghai`）
+- `PUSH_LOTTERY_TYPES`：参与预测的彩种，默认 `SSQ,DLT`
+- `PUSH_INCLUDE_LLM`、`PUSH_CANDIDATE_COUNT`：是否启用大模型融合与本地候选注数
+- `PUSH_DINGTALK_ENABLED` / `PUSH_DINGTALK_WEBHOOK` / `PUSH_DINGTALK_SECRET`：钉钉机器人配置
+- `PUSH_FEISHU_ENABLED` / `PUSH_FEISHU_WEBHOOK` / `PUSH_FEISHU_SECRET`：飞书机器人配置
+- `PUSH_LAST_TIME` / `PUSH_LAST_RESULT`：最近一次推送执行时间与结果
+
+推送内容包含推荐号码、本地引擎说明、大模型结论（置信度 / 理由 / 备选）及本地候选；支持按渠道发送测试消息与「立即执行一次」，定时执行使用 Redis 按分钟去重，预测结果同时写入预测历史。
+
+---
+
 ## 🔌 开奖数据源
 
 | 彩种 | 官方公开接口 |
@@ -212,6 +233,7 @@ npm run dev
 | **配置 / LLM** | `GET /api/config/list` · `GET /api/config/llm-providers` · `POST /api/config/save` · `POST /api/config/check-llm` |
 | **开奖** | `GET /api/lottery/types` · `POST /api/lottery/sync` · `POST /api/lottery/draws` · `GET /api/lottery/latest?lotteryType=SSQ` · `GET /api/lottery/issue?lotteryType=SSQ&issue=2026150` |
 | **预测** | `POST /api/predict/generate` · `POST /api/predict/history` · `POST /api/predict/history/clear` |
+| **推送** | `GET /api/push/config` · `POST /api/push/config/save` · `POST /api/push/test` · `POST /api/push/execute` |
 | **中奖** | `POST /api/prize/check` |
 | **匹配** | `POST /api/match/history` |
 | **号码簿** | `POST /api/number/save` · `POST /api/number/list` · `POST /api/number/delete` |

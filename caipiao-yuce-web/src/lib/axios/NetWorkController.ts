@@ -44,6 +44,13 @@ import type { DeleteUserNumberRequest } from '../modules/number/models/request/d
 import type { UserNumberItem } from '../modules/number/models/response/userNumber.response';
 import type { UserNumberListResponse } from '../modules/number/models/response/userNumberList.response';
 
+import type { SavePushConfigRequest } from '../modules/push/models/request/savePushConfig.request';
+import type { TestPushRequest } from '../modules/push/models/request/testPush.request';
+import type { ExecutePushRequest } from '../modules/push/models/request/executePush.request';
+import type { PushConfigResponse } from '../modules/push/models/response/pushConfig.response';
+import type { PushTestResultResponse } from '../modules/push/models/response/pushTest.response';
+import type { PushExecuteResultResponse } from '../modules/push/models/response/pushExecute.response';
+
 export class NetWorkController {
 
   /// 注释：查询系统初始化状态与当前登录态
@@ -179,5 +186,25 @@ export class NetWorkController {
   /// 注释：删除号码簿记录
   static async deleteUserNumber(request: DeleteUserNumberRequest): Promise<ApiResponse<void>> {
     return post<void>('/api/number/delete', request);
+  }
+
+  /// 注释：查询定时预测推送配置
+  static async getPushConfig(): Promise<ApiResponse<PushConfigResponse>> {
+    return get<PushConfigResponse>('/api/push/config');
+  }
+
+  /// 注释：保存定时预测推送配置
+  static async savePushConfig(request: SavePushConfigRequest): Promise<ApiResponse<void>> {
+    return post<void>('/api/push/config/save', request);
+  }
+
+  /// 注释：发送推送测试消息
+  static async testPush(request: TestPushRequest): Promise<ApiResponse<PushTestResultResponse>> {
+    return post<PushTestResultResponse>('/api/push/test', request, { timeout: 30000 });
+  }
+
+  /// 注释：立即执行一次预测并推送
+  static async executePush(request?: ExecutePushRequest): Promise<ApiResponse<PushExecuteResultResponse>> {
+    return post<PushExecuteResultResponse>('/api/push/execute', request || {}, { timeout: 200000 });
   }
 }

@@ -1,0 +1,236 @@
+package com.caipiao.service;
+
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.caipiao.common.exception.BusinessException;
+import com.caipiao.common.response.ResultCode;
+import com.caipiao.domain.dto.prediction.PredictGenerateParamDto;
+import com.caipiao.domain.dto.prediction.PredictGenerateResponseDto;
+import com.caipiao.domain.dto.push.PushChannelResultDto;
+import com.caipiao.domain.dto.push.PushExecuteResultDto;
+import com.caipiao.domain.dto.push.PushLotteryResultDto;
+import com.caipiao.domain.dto.push.PushTestResultDto;
+import com.caipiao.domain.entity.SysUser;
+import com.caipiao.lottery.LotteryType;
+import com.caipiao.mapper.SysUserMapper;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.List;
+
+@Slf4j
+@Service
+@RequiredArgsConstructor
+public class PredictionPushService {
+
+    private static final DateTimeFormatter DATE_TIME_FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
+
+    private final PushConfigService pushConfigService;
+    private final PredictionService predictionService;
+    private final PushSenderService pushSenderService;
+    private final PushMessageBuilder pushMessageBuilder;
+    private final SysUserMapper sysUserMapper;
+
+    public PushExecuteResultDto runPush(List<String> lotteryTypeCodes) {
+        LocalDateTime now = LocalDateTime.now();
+        String executedAt = now.format(DATE_TIME_FORMATTER);
+        List<LotteryType> types = resolveLotteryTypes(lotteryTypeCodes);
+        if (types.isEmpty()) {
+            return buildFailResult(executedAt, "未配置有效的预测彩种");
+        }
+
+        Long userId = resolveOperatorUserId();
+        if (userId == null) {
+            return buildFailResult(executedAt, "尚未初始化管理员账号，无法生成预测");
+        }
+
+        List<PushLotteryResultDto> lotteryResults = new ArrayList<>();
+        for (LotteryType type : types) {
+            lotteryResults.add(generateForType(userId, type));
+        }
+
+        boolean anyPredictionSuccess = lotteryResults.stream().anyMatch(item -> Boolean.TRUE.equals(item.getSuccess()));
+        if (!anyPredictionSuccess) {
+            String summary = "全部彩种预测生成失败：" + collectFailureMessages(lotteryResults);
+            pushConfigService.recordLastPush(executedAt, summary);
+            return PushExecuteResultDto.builder()
+                    .success(false)
+                    .message(summary)
+                    .executedAt(executedAt)
+                    .lotteryResults(lotteryResults)
+                    .channelResults(new ArrayList<>())
+                    .build();
+        }
+
+        List<String> enabledChannels = pushConfigService.getEnabledChannels();
+        if (enabledChannels.isEmpty()) {
+            String summary = "预测已生成，但未启用任何推送渠道或未配置 Webhook";
+            pushConfigService.recordLastPush(executedAt, summary);
+            return PushExecuteResultDto.builder()
+                    .success(false)
+                    .message(summary)
+                    .executedAt(executedAt)
+                    .lotteryResults(lotteryResults)
+                    .channelResults(new ArrayList<>())
+                    .build();
+        }
+
+        String title = pushMessageBuilder.buildDailyTitle(now);
+        String markdown = pushMessageBuilder.buildDailyMarkdown(lotteryResults, now);
+        List<PushChannelResultDto> channelResults = new ArrayList<>();
+        for (String channel : enabledChannels) {
+            channelResults.add(sendToChannel(channel, title, markdown));
+        }
+
+        boolean allChannelsSuccess = channelResults.stream().allMatch(item -> Boolean.TRUE.equals(item.getSuccess()));
+        boolean anyChannelSuccess = channelResults.stream().anyMatch(item -> Boolean.TRUE.equals(item.getSuccess()));
+        String summary = buildSummary(channelResults);
+        pushConfigService.recordLastPush(executedAt, summary);
+        log.info("预测推送执行完成: executedAt={}, success={}, summary={}", executedAt, anyChannelSuccess, summary);
+
+        return PushExecuteResultDto.builder()
+                .success(anyChannelSuccess && allChannelsSuccess)
+                .message(summary)
+                .executedAt(executedAt)
+                .lotteryResults(lotteryResults)
+                .channelResults(channelResults)
+                .build();
+    }
+
+    public PushTestResultDto sendTest(String channelCode) {
+        String channel = channelCode == null ? "" : channelCode.trim().toUpperCase();
+        if (!PushConfigService.CHANNEL_DINGTALK.equals(channel) && !PushConfigService.CHANNEL_FEISHU.equals(channel)) {
+            throw new BusinessException(ResultCode.BAD_REQUEST.getCode(), "不支持的推送渠道，仅支持 DINGTALK / FEISHU");
+        }
+        String displayName = pushConfigService.getChannelDisplayName(channel);
+        String webhook = pushConfigService.getChannelWebhook(channel);
+        if (webhook == null || webhook.isBlank()) {
+            throw new BusinessException(ResultCode.BAD_REQUEST.getCode(),
+                    "尚未配置" + displayName + " Webhook 地址，请先保存推送配置");
+        }
+        String secret = pushConfigService.getChannelSecret(channel);
+        LocalDateTime now = LocalDateTime.now();
+        String title = pushMessageBuilder.buildTestTitle();
+        String markdown = pushMessageBuilder.buildTestMarkdown(displayName, now);
+        PushChannelResultDto result = sendToChannel(channel, title, markdown);
+        return PushTestResultDto.builder()
+                .success(result.getSuccess())
+                .channel(channel)
+                .displayName(displayName)
+                .message(result.getMessage())
+                .build();
+    }
+
+    private PushLotteryResultDto generateForType(Long userId, LotteryType type) {
+        try {
+            PredictGenerateParamDto param = new PredictGenerateParamDto();
+            param.setLotteryType(type.getCode());
+            param.setIncludeLlm(pushConfigService.isIncludeLlm());
+            param.setCandidateCount(pushConfigService.getCandidateCount());
+            PredictGenerateResponseDto response = predictionService.generate(userId, param);
+            return toLotteryResult(response);
+        } catch (Exception e) {
+            log.warn("定时预测生成失败: type={}, error={}", type.getCode(), e.getMessage());
+            return PushLotteryResultDto.builder()
+                    .lotteryType(type.getCode())
+                    .lotteryTypeName(type.getDisplayName())
+                    .success(false)
+                    .errorMessage(e.getMessage())
+                    .build();
+        }
+    }
+
+    private PushLotteryResultDto toLotteryResult(PredictGenerateResponseDto response) {
+        PushLotteryResultDto.PushLotteryResultDtoBuilder builder = PushLotteryResultDto.builder()
+                .lotteryType(response.getLotteryType())
+                .lotteryTypeName(response.getLotteryTypeName())
+                .targetIssue(response.getTargetIssue())
+                .frontNumbers(response.getRecommendedFrontNumbers())
+                .backNumbers(response.getRecommendedBackNumbers())
+                .localEngineDesc(response.getLocalEngineDesc())
+                .llmUsed(response.getLlmUsed())
+                .llmProvider(response.getLlmProvider())
+                .llmModel(response.getLlmModel())
+                .llmError(response.getLlmError())
+                .localCandidates(response.getLocalCandidates())
+                .success(true);
+        if (response.getLlmResult() != null) {
+            builder.llmConfidence(response.getLlmResult().getConfidence())
+                    .llmReasoning(response.getLlmResult().getReasoning())
+                    .alternatives(response.getLlmResult().getAlternatives());
+        }
+        return builder.build();
+    }
+
+    private PushChannelResultDto sendToChannel(String channel, String title, String markdown) {
+        String webhook = pushConfigService.getChannelWebhook(channel);
+        String secret = pushConfigService.getChannelSecret(channel);
+        if (PushConfigService.CHANNEL_DINGTALK.equals(channel)) {
+            return pushSenderService.sendDingTalk(webhook, secret, title, markdown);
+        }
+        return pushSenderService.sendFeishu(webhook, secret, title, markdown);
+    }
+
+    private Long resolveOperatorUserId() {
+        SysUser user = sysUserMapper.selectOne(new LambdaQueryWrapper<SysUser>()
+                .orderByAsc(SysUser::getId)
+                .last("LIMIT 1"));
+        return user == null ? null : user.getId();
+    }
+
+    private List<LotteryType> resolveLotteryTypes(List<String> lotteryTypeCodes) {
+        if (lotteryTypeCodes == null || lotteryTypeCodes.isEmpty()) {
+            return pushConfigService.getLotteryTypes();
+        }
+        List<LotteryType> types = new ArrayList<>();
+        for (String code : lotteryTypeCodes) {
+            if (code == null || code.isBlank()) {
+                continue;
+            }
+            types.add(LotteryType.fromCode(code));
+        }
+        return types;
+    }
+
+    private String collectFailureMessages(List<PushLotteryResultDto> items) {
+        StringBuilder builder = new StringBuilder();
+        for (PushLotteryResultDto item : items) {
+            if (builder.length() > 0) {
+                builder.append("；");
+            }
+            builder.append(item.getLotteryTypeName())
+                    .append(": ")
+                    .append(item.getErrorMessage() == null ? "未知原因" : item.getErrorMessage());
+        }
+        return builder.toString();
+    }
+
+    private String buildSummary(List<PushChannelResultDto> channelResults) {
+        StringBuilder builder = new StringBuilder("预测推送完成：");
+        for (int i = 0; i < channelResults.size(); i++) {
+            PushChannelResultDto item = channelResults.get(i);
+            if (i > 0) {
+                builder.append("；");
+            }
+            builder.append(item.getDisplayName()).append(Boolean.TRUE.equals(item.getSuccess()) ? "成功" : "失败");
+            if (!Boolean.TRUE.equals(item.getSuccess()) && item.getMessage() != null) {
+                builder.append("(").append(item.getMessage()).append(")");
+            }
+        }
+        return builder.toString();
+    }
+
+    private PushExecuteResultDto buildFailResult(String executedAt, String message) {
+        pushConfigService.recordLastPush(executedAt, message);
+        return PushExecuteResultDto.builder()
+                .success(false)
+                .message(message)
+                .executedAt(executedAt)
+                .lotteryResults(new ArrayList<>())
+                .channelResults(new ArrayList<>())
+                .build();
+    }
+}

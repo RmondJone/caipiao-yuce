@@ -110,7 +110,8 @@ public class DynamicConfigService {
 
     private boolean isSensitiveKey(String key) {
         String upper = key.toUpperCase();
-        return upper.contains("KEY") || upper.contains("SECRET") || upper.contains("PASSPHRASE") || upper.contains("PASSWORD");
+        return upper.contains("KEY") || upper.contains("SECRET") || upper.contains("PASSPHRASE")
+                || upper.contains("PASSWORD") || upper.contains("WEBHOOK");
     }
 
     private String maskSecret(String secret) {
