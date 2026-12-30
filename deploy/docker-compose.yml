@@ -1,0 +1,139 @@
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: caipiao-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-caipiao_yuce}
+      TZ: Asia/Shanghai
+    # 仅容器网络内部可见，不向宿主机暴露端口
+    expose:
+      - "3306"
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+      - --default-authentication-plugin=mysql_native_password
+    volumes:
+      - caipiao_mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-p${MYSQL_ROOT_PASSWORD:-root}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+    networks:
+      - caipiao-net
+
+  redis:
+    image: redis:7-alpine
+    container_name: caipiao-redis
+    # 仅容器网络内部可见，不向宿主机暴露端口
+    expose:
+      - "6379"
+    command: redis-server --appendonly yes --appendfsync everysec
+    volumes:
+      - caipiao_redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+    networks:
+      - caipiao-net
+
+  rabbitmq:
+    image: rabbitmq:3.13-management-alpine
+    container_name: caipiao-rabbitmq
+    environment:
+      # 非 guest 账号：RabbitMQ 的 guest 账号只允许本机回环连接，跨容器访问会被拒绝
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USERNAME:-caipiao}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:-caipiao123}
+    # 仅容器网络内部可见，不向宿主机暴露端口（管理台也不对外）
+    expose:
+      - "5672"
+      - "15672"
+    volumes:
+      - caipiao_rabbitmq_data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 15s
+      timeout: 10s
+      retries: 5
+    restart: unless-stopped
+    networks:
+      - caipiao-net
+
+  backend:
+    build:
+      context: ../caipiao-yuce-backend
+      dockerfile: Dockerfile
+    container_name: caipiao-backend
+    environment:
+      PORT: 3401
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-dev}
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_NAME: ${MYSQL_DATABASE:-caipiao_yuce}
+      DB_USER: root
+      DB_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root}
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: 5672
+      RABBITMQ_USERNAME: ${RABBITMQ_USERNAME:-caipiao}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:-caipiao123}
+      CAIPIAO_AES_KEY: ${CAIPIAO_AES_KEY:-CaipiaoYuceAesMasterKey2026SecureRandomValue}
+      CAIPIAO_JWT_SECRET: ${CAIPIAO_JWT_SECRET:-}
+      LOTTERY_SYNC_ENABLED: ${LOTTERY_SYNC_ENABLED:-true}
+      LOTTERY_SYNC_CRON: ${LOTTERY_SYNC_CRON:-0 0/30 * * * ?}
+      TZ: Asia/Shanghai
+    # 仅容器网络内部可见，由前端反向代理 /api/* 访问
+    expose:
+      - "3401"
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3401/actuator/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 40s
+    restart: unless-stopped
+    networks:
+      - caipiao-net
+
+  web:
+    build:
+      context: ../caipiao-yuce-web
+      dockerfile: Dockerfile
+      args:
+        # Next.js rewrites 在构建时固化，需在构建阶段注入后端内网地址
+        BACKEND_INTERNAL_URL: http://backend:3401
+    container_name: caipiao-web
+    environment:
+      BACKEND_INTERNAL_URL: http://backend:3401
+      TZ: Asia/Shanghai
+    # 唯一对外暴露的端口：前端面板
+    ports:
+      - "${WEB_PORT:-3400}:3400"
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - caipiao-net
+
+volumes:
+  caipiao_mysql_data:
+  caipiao_redis_data:
+  caipiao_rabbitmq_data:
+
+networks:
+  caipiao-net:
+    driver: bridge

@@ -1,0 +1,19 @@
+.DS_Store
+.idea/
+*.iml
+*.log
+
+# backend
+caipiao-yuce-backend/.gradle/
+caipiao-yuce-backend/build/
+caipiao-yuce-backend/out/
+caipiao-yuce-backend/.env
+
+# deploy
+deploy/.env
+
+# web
+caipiao-yuce-web/node_modules/
+caipiao-yuce-web/.next/
+caipiao-yuce-web/out/
+caipiao-yuce-web/.env*.local

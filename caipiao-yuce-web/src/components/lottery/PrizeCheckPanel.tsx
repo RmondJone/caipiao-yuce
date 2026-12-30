@@ -1,0 +1,266 @@
+'use client';
+
+import React, { useState } from 'react';
+import { BookmarkPlus, CheckCircle2, Loader2, SearchCheck, XCircle } from 'lucide-react';
+import { NetWorkController } from '@/lib/axios/NetWorkController';
+import { useToast } from '@/components/common/ToastProvider';
+import type { LotteryTypeMeta } from '@/lib/modules/lottery/models/response/lotteryType.response';
+import type { PrizeCheckResponse } from '@/lib/modules/prize/models/response/prizeCheck.response';
+import { NumberBall, resolveBallTone } from './NumberBall';
+import { NumberPicker } from './NumberPicker';
+
+interface PrizeCheckPanelProps {
+  types: LotteryTypeMeta[];
+}
+
+// 注释：中奖查询面板
+// 时间：2026/12/30 10:00
+// 作者：郭翰林
+export function PrizeCheckPanel({ types }: PrizeCheckPanelProps) {
+  const { showToast } = useToast();
+  const [selectedType, setSelectedType] = useState<string>(types[0]?.code || 'SSQ');
+  const [issue, setIssue] = useState<string>('');
+  const [frontNumbers, setFrontNumbers] = useState<number[]>([]);
+  const [backNumbers, setBackNumbers] = useState<number[]>([]);
+  const [checking, setChecking] = useState<boolean>(false);
+  const [saving, setSaving] = useState<boolean>(false);
+  const [result, setResult] = useState<PrizeCheckResponse | null>(null);
+
+  const currentType = types.find(function matchType(item) {
+    return item.code === selectedType;
+  }) || types[0];
+
+  // 注释：切换彩种并重置已选号码
+  // 时间：2026/12/30 10:00
+  // 作者：郭翰林
+  function handleSelectType(typeCode: string) {
+    setSelectedType(typeCode);
+    setFrontNumbers([]);
+    setBackNumbers([]);
+    setResult(null);
+  }
+
+  // 注释：提交中奖查询
+  // 时间：2026/12/30 10:00
+  // 作者：郭翰林
+  async function handleCheck() {
+    if (frontNumbers.length !== currentType.frontCount || backNumbers.length !== currentType.backCount) {
+      showToast(`请完整选择 ${currentType.frontCount} 个${currentType.frontLabel}和 ${currentType.backCount} 个${currentType.backLabel}`, 'error');
+      return;
+    }
+    setChecking(true);
+    try {
+      const res = await NetWorkController.checkPrize({
+        lotteryType: selectedType,
+        issue: issue.trim() || undefined,
+        frontNumbers,
+        backNumbers,
+      });
+      if (res?.code === 200 && res.data) {
+        setResult(res.data);
+      } else {
+        showToast(res?.message || '查询失败', 'error');
+      }
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : '查询请求失败', 'error');
+    } finally {
+      setChecking(false);
+    }
+  }
+
+  // 注释：将当前号码保存到号码簿
+  // 时间：2026/12/30 10:00
+  // 作者：郭翰林
+  async function handleSaveToBook() {
+    if (frontNumbers.length !== currentType.frontCount || backNumbers.length !== currentType.backCount) {
+      showToast('请先完整选择号码', 'error');
+      return;
+    }
+    setSaving(true);
+    try {
+      const res = await NetWorkController.saveUserNumber({
+        lotteryType: selectedType,
+        issue: issue.trim() || undefined,
+        frontNumbers,
+        backNumbers,
+        note: '中奖查询保存',
+      });
+      if (res?.code === 200) {
+        showToast('已保存到我的号码簿', 'success');
+      } else {
+        showToast(res?.message || '保存失败', 'error');
+      }
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : '保存请求失败', 'error');
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  // 注释：渲染彩种选择条
+  // 时间：2026/12/30 10:00
+  // 作者：郭翰林
+  function renderTypeBar() {
+    return (
+      <div className="flex flex-wrap items-center gap-2">
+        {types.map(function renderType(item) {
+          const active = item.code === selectedType;
+          return (
+            <button
+              key={item.code}
+              type="button"
+              onClick={function handleClick() {
+                handleSelectType(item.code);
+              }}
+              className={`px-4 py-2 rounded-lg text-sm font-medium border transition-all ${
+                active ? 'bg-rose-600/20 border-rose-500 text-rose-200' : 'bg-[#161a22] border-[#2a3140] text-gray-400 hover:text-white'
+              }`}
+            >
+              {item.displayName}
+            </button>
+          );
+        })}
+      </div>
+    );
+  }
+
+  // 注释：渲染号码球行并按命中高亮
+  // 时间：2026/12/30 10:00
+  // 作者：郭翰林
+  function renderDrawBalls(typeCode: string, front: number[], back: number[], matchedFront: number[], matchedBack: number[]) {
+    const frontTone = resolveBallTone(typeCode, 'front');
+    const backTone = resolveBallTone(typeCode, 'back');
+    return (
+      <div className="flex flex-wrap items-center gap-1.5">
+        {front.map(function renderFront(num) {
+          return <NumberBall key={`f-${num}`} number={num} tone={frontTone} size="md" matched={matchedFront.includes(num)} dim={!matchedFront.includes(num)} />;
+        })}
+        <span className="text-gray-600">+</span>
+        {back.map(function renderBack(num) {
+          return <NumberBall key={`b-${num}`} number={num} tone={backTone} size="md" matched={matchedBack.includes(num)} dim={!matchedBack.includes(num)} />;
+        })}
+      </div>
+    );
+  }
+
+  // 注释：渲染中奖查询结果卡片
+  // 时间：2026/12/30 10:00
+  // 作者：郭翰林
+  function renderResultCard() {
+    if (!result) {
+      return null;
+    }
+    return (
+      <div className={`rounded-2xl border p-5 space-y-4 ${result.won ? 'bg-emerald-500/5 border-emerald-500/40' : 'bg-[#161a22] border-[#2a3140]'}`}>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            {result.won ? <CheckCircle2 className="w-5 h-5 text-emerald-400" /> : <XCircle className="w-5 h-5 text-gray-500" />}
+            <h3 className="text-base font-bold text-white">
+              {result.won ? `恭喜！中得 ${result.prizeLevel}` : '很遗憾，本期未中奖'}
+            </h3>
+          </div>
+          <span className="text-xs text-gray-500">
+            {result.lotteryTypeName} 第 {result.issue} 期 · {result.drawDate || '--'}
+          </span>
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+          <div className="space-y-2">
+            <div className="text-gray-500">开奖号码 (高亮为命中)</div>
+            {renderDrawBalls(result.lotteryType, result.drawFrontNumbers, result.drawBackNumbers, result.matchedFrontNumbers, result.matchedBackNumbers)}
+          </div>
+          <div className="space-y-2">
+            <div className="text-gray-500">我的号码</div>
+            {renderDrawBalls(result.lotteryType, result.userFrontNumbers, result.userBackNumbers, result.matchedFrontNumbers, result.matchedBackNumbers)}
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-3 text-xs">
+          <span className="px-2.5 py-1 rounded-lg bg-[#0f131b] border border-[#2a3140] text-gray-300">
+            命中前区 {result.matchedFrontCount} 个 / 后区 {result.matchedBackCount} 个
+          </span>
+          <span className={`px-2.5 py-1 rounded-lg font-medium ${result.won ? 'bg-emerald-500/15 text-emerald-300' : 'bg-gray-500/15 text-gray-400'}`}>
+            {result.prizeLevel}
+          </span>
+          <span className="text-gray-400">{result.prizeRule}</span>
+        </div>
+        {result.prizeDetail && result.prizeDetail.length > 0 && renderPrizeDetail()}
+      </div>
+    );
+  }
+
+  // 注释：渲染该期奖级明细
+  // 时间：2026/12/30 10:00
+  // 作者：郭翰林
+  function renderPrizeDetail() {
+    if (!result) {
+      return null;
+    }
+    return (
+      <div className="border-t border-[#2a3140] pt-3 space-y-2">
+        <div className="text-xs text-gray-500">本期奖级明细</div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+          {result.prizeDetail.map(function renderGrade(grade) {
+            return (
+              <div key={grade.level} className="rounded-lg bg-[#0f131b] border border-[#242b39] px-3 py-2 text-[11px] flex items-center justify-between gap-2">
+                <span className="text-gray-300">{grade.level}</span>
+                <span className="text-gray-500">
+                  {grade.count || 0} 注 {grade.amount && Number(grade.amount) > 0 ? `/ ${Number(grade.amount).toLocaleString()} 元` : ''}
+                </span>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-5">
+      {renderTypeBar()}
+      <div className="rounded-2xl bg-[#161a22] border border-[#2a3140] p-5 space-y-4">
+        <div className="flex flex-wrap items-end gap-3">
+          <div>
+            <label className="block text-[11px] text-gray-500 mb-1">期号 (留空则查询最新一期)</label>
+            <input
+              type="text"
+              value={issue}
+              onChange={function handleIssueChange(e) {
+                setIssue(e.target.value.replace(/\D/g, '').slice(0, 7));
+              }}
+              placeholder="如 2026150"
+              className="w-44 bg-[#0f131b] border border-[#2a3140] focus:border-rose-500 rounded-lg px-3 py-2 text-sm text-white placeholder-gray-600 focus:outline-none"
+            />
+          </div>
+          <button
+            type="button"
+            onClick={handleCheck}
+            disabled={checking}
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-semibold bg-gradient-to-r from-rose-600 to-amber-500 text-white hover:opacity-90 disabled:opacity-50"
+          >
+            {checking ? <Loader2 className="w-4 h-4 animate-spin" /> : <SearchCheck className="w-4 h-4" />}
+            {checking ? '正在核对开奖...' : '查询是否中奖'}
+          </button>
+          <button
+            type="button"
+            onClick={handleSaveToBook}
+            disabled={saving}
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium bg-[#0f131b] border border-[#2a3140] text-gray-200 hover:border-amber-500/60 hover:text-amber-200 disabled:opacity-50"
+          >
+            <BookmarkPlus className="w-4 h-4" />
+            {saving ? '保存中...' : '保存到号码簿'}
+          </button>
+        </div>
+        <NumberPicker
+          lotteryType={currentType}
+          frontNumbers={frontNumbers}
+          backNumbers={backNumbers}
+          onChange={function handleChange(nextFront, nextBack) {
+            setFrontNumbers(nextFront);
+            setBackNumbers(nextBack);
+            setResult(null);
+          }}
+        />
+      </div>
+      {renderResultCard()}
+    </div>
+  );
+}

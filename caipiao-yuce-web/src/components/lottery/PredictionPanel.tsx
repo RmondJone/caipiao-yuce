@@ -1,0 +1,424 @@
+'use client';
+
+import React, { useEffect, useState } from 'react';
+import { BrainCircuit, History, Loader2, Sparkles, Wand2 } from 'lucide-react';
+import { NetWorkController } from '@/lib/axios/NetWorkController';
+import { useToast } from '@/components/common/ToastProvider';
+import type { LotteryTypeMeta } from '@/lib/modules/lottery/models/response/lotteryType.response';
+import type { PredictGenerateResponse } from '@/lib/modules/prediction/models/response/predictGenerate.response';
+import type { PredictionRecordItem } from '@/lib/modules/prediction/models/response/predictionHistory.response';
+import { NumberBall, resolveBallTone } from './NumberBall';
+
+interface PredictionPanelProps {
+  types: LotteryTypeMeta[];
+}
+
+const HISTORY_SIZE = 5;
+
+// 注释：号码预测面板 (本地统计 + 大模型融合)
+// 时间：2026/12/30 10:00
+// 作者：郭翰林
+export function PredictionPanel({ types }: PredictionPanelProps) {
+  const { showToast } = useToast();
+  const [selectedType, setSelectedType] = useState<string>(types[0]?.code || 'SSQ');
+  const [targetIssue, setTargetIssue] = useState<string>('');
+  const [includeLlm, setIncludeLlm] = useState<boolean>(true);
+  const [candidateCount, setCandidateCount] = useState<number>(5);
+  const [generating, setGenerating] = useState<boolean>(false);
+  const [result, setResult] = useState<PredictGenerateResponse | null>(null);
+  const [historyList, setHistoryList] = useState<PredictionRecordItem[]>([]);
+  const [historyPage, setHistoryPage] = useState<number>(1);
+  const [historyTotalPages, setHistoryTotalPages] = useState<number>(1);
+  const [historyLoading, setHistoryLoading] = useState<boolean>(false);
+
+  const currentType = types.find(function matchType(item) {
+    return item.code === selectedType;
+  }) || types[0];
+
+  // 注释：加载当前彩种的预测历史
+  // 时间：2026/12/30 10:00
+  // 作者：郭翰林
+  async function loadHistory(typeCode: string, pageNo: number) {
+    setHistoryLoading(true);
+    try {
+      const res = await NetWorkController.getPredictionHistory({
+        lotteryType: typeCode,
+        page: pageNo,
+        size: HISTORY_SIZE,
+      });
+      if (res?.code === 200 && res.data) {
+        setHistoryList(res.data.list || []);
+        setHistoryTotalPages(Math.max(1, res.data.pages || 1));
+      }
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : '加载预测历史失败', 'error');
+    } finally {
+      setHistoryLoading(false);
+    }
+  }
+
+  useEffect(function loadHistoryOnTypeChange() {
+    setResult(null);
+    loadHistory(selectedType, historyPage);
+  }, [selectedType, historyPage]);
+
+  // 注释：请求生成下期预测
+  // 时间：2026/12/30 10:00
+  // 作者：郭翰林
+  async function handleGenerate() {
+    setGenerating(true);
+    try {
+      const res = await NetWorkController.generatePrediction({
+        lotteryType: selectedType,
+        targetIssue: targetIssue.trim() || undefined,
+        includeLlm,
+        candidateCount,
+      });
+      if (res?.code === 200 && res.data) {
+        setResult(res.data);
+        showToast('预测生成成功', 'success');
+        await loadHistory(selectedType, 1);
+        setHistoryPage(1);
+      } else {
+        showToast(res?.message || '预测生成失败', 'error');
+      }
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : '预测请求失败', 'error');
+    } finally {
+      setGenerating(false);
+    }
+  }
+
+  // 注释：渲染预测参数工具栏
+  // 时间：2026/12/30 10:00
+  // 作者：郭翰林
+  function renderToolbar() {
+    return (
+      <div className="rounded-2xl bg-[#161a22] border border-[#2a3140] p-4 space-y-4">
+        <div className="flex flex-wrap items-center gap-2">
+          {types.map(function renderTypeButton(item) {
+            const active = item.code === selectedType;
+            return (
+              <button
+                key={item.code}
+                type="button"
+                onClick={function handleSelect() {
+                  setSelectedType(item.code);
+                  setHistoryPage(1);
+                }}
+                className={`px-4 py-2 rounded-lg text-sm font-medium border transition-all ${
+                  active ? 'bg-rose-600/20 border-rose-500 text-rose-200' : 'bg-[#0f131b] border-[#2a3140] text-gray-400 hover:text-white'
+                }`}
+              >
+                {item.displayName}
+              </button>
+            );
+          })}
+        </div>
+        <div className="flex flex-wrap items-end gap-4">
+          <div>
+            <label className="block text-[11px] text-gray-500 mb-1">目标期号 (可选，默认自动推算下期)</label>
+            <input
+              type="text"
+              value={targetIssue}
+              onChange={function handleChange(e) {
+                setTargetIssue(e.target.value.replace(/\D/g, '').slice(0, 7));
+              }}
+              placeholder="如 2026151"
+              className="w-40 bg-[#0f131b] border border-[#2a3140] focus:border-rose-500 rounded-lg px-3 py-2 text-sm text-white placeholder-gray-600 focus:outline-none"
+            />
+          </div>
+          <div>
+            <label className="block text-[11px] text-gray-500 mb-1">本地候选注数</label>
+            <select
+              value={candidateCount}
+              onChange={function handleCountChange(e) {
+                setCandidateCount(Number(e.target.value));
+              }}
+              className="bg-[#0f131b] border border-[#2a3140] focus:border-rose-500 rounded-lg px-3 py-2 text-sm text-white focus:outline-none"
+            >
+              {[3, 5, 8, 10].map(function renderOption(count) {
+                return <option key={count} value={count}>{count} 注</option>;
+              })}
+            </select>
+          </div>
+          <label className="inline-flex items-center gap-2 text-xs text-gray-300 pb-2 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={includeLlm}
+              onChange={function handleToggleLlm(e) {
+                setIncludeLlm(e.target.checked);
+              }}
+              className="accent-rose-500 w-4 h-4"
+            />
+            启用大模型融合分析
+          </label>
+          <button
+            type="button"
+            onClick={handleGenerate}
+            disabled={generating}
+            className="ml-auto inline-flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-semibold bg-gradient-to-r from-rose-600 to-amber-500 text-white hover:opacity-90 disabled:opacity-50"
+          >
+            {generating ? <Loader2 className="w-4 h-4 animate-spin" /> : <Wand2 className="w-4 h-4" />}
+            {generating ? '正在分析历史数据...' : '生成下期预测'}
+          </button>
+        </div>
+        <p className="text-[11px] text-gray-500">{currentType?.description}</p>
+      </div>
+    );
+  }
+
+  // 注释：渲染推荐号码展示行
+  // 时间：2026/12/30 10:00
+  // 作者：郭翰林
+  function renderNumberRow(typeCode: string, front: number[], back: number[], size: 'sm' | 'md' | 'lg' = 'md') {
+    const frontTone = resolveBallTone(typeCode, 'front');
+    const backTone = resolveBallTone(typeCode, 'back');
+    return (
+      <div className="flex flex-wrap items-center gap-1.5">
+        {front.map(function renderFront(num) {
+          return <NumberBall key={`f-${num}`} number={num} tone={frontTone} size={size} />;
+        })}
+        <span className="text-gray-600 mx-0.5">+</span>
+        {back.map(function renderBack(num) {
+          return <NumberBall key={`b-${num}`} number={num} tone={backTone} size={size} />;
+        })}
+      </div>
+    );
+  }
+
+  // 注释：渲染预测结果主卡片
+  // 时间：2026/12/30 10:00
+  // 作者：郭翰林
+  function renderResult() {
+    if (!result) {
+      return null;
+    }
+    return (
+      <div className="space-y-4">
+        <div className="rounded-2xl bg-gradient-to-br from-[#221826] via-[#161a22] to-[#161a22] border border-rose-500/30 p-5 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="text-base font-bold text-white flex items-center gap-2">
+              <Sparkles className="w-4 h-4 text-amber-400" />
+              {result.lotteryTypeName} 第 {result.targetIssue || '下'} 期 综合推荐
+            </h3>
+            <span className="text-[11px] text-gray-500">样本 {result.sampleCount} 期 · 记录 #{result.predictionId}</span>
+          </div>
+          {renderNumberRow(result.lotteryType, result.recommendedFrontNumbers, result.recommendedBackNumbers, 'lg')}
+          <p className="text-xs text-gray-400">{result.localEngineDesc}</p>
+          {result.llmUsed && result.llmResult ? renderLlmCard() : renderLlmFallback()}
+          <p className="text-[11px] text-amber-300/80 leading-relaxed border-t border-[#2a3140] pt-3">{result.disclaimer}</p>
+        </div>
+        {renderLocalCandidates()}
+        {renderStatsSummary()}
+      </div>
+    );
+  }
+
+  // 注释：渲染大模型分析结果卡片
+  // 时间：2026/12/30 10:00
+  // 作者：郭翰林
+  function renderLlmCard() {
+    if (!result || !result.llmResult) {
+      return null;
+    }
+    const llm = result.llmResult;
+    return (
+      <div className="rounded-xl bg-[#10141c] border border-sky-500/30 p-4 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-sky-300">
+            <BrainCircuit className="w-4 h-4" />
+            大模型融合结论 · {llm.provider} / {llm.model}
+          </span>
+          <span className="px-2 py-0.5 rounded-md bg-sky-500/15 text-sky-300 text-[11px]">置信度 {llm.confidence}%</span>
+        </div>
+        {renderNumberRow(result.lotteryType, llm.frontNumbers, llm.backNumbers, 'md')}
+        <p className="text-xs text-gray-300 leading-relaxed whitespace-pre-wrap">{llm.reasoning || '暂无分析说明'}</p>
+        {llm.alternatives && llm.alternatives.length > 0 && renderAlternatives()}
+      </div>
+    );
+  }
+
+  // 注释：渲染大模型备选组合
+  // 时间：2026/12/30 10:00
+  // 作者：郭翰林
+  function renderAlternatives() {
+    if (!result?.llmResult?.alternatives?.length) {
+      return null;
+    }
+    return (
+      <div className="space-y-2 border-t border-[#2a3140] pt-3">
+        <div className="text-[11px] text-gray-500">大模型备选组合</div>
+        {result.llmResult.alternatives.map(function renderAlt(alt, index) {
+          return (
+            <div key={index} className="flex items-center gap-2">
+              <span className="text-[11px] text-gray-500">备选 {index + 1}</span>
+              {renderNumberRow(result.lotteryType, alt.frontNumbers, alt.backNumbers, 'sm')}
+            </div>
+          );
+        })}
+      </div>
+    );
+  }
+
+  // 注释：渲染未使用大模型时的提示
+  // 时间：2026/12/30 10:00
+  // 作者：郭翰林
+  function renderLlmFallback() {
+    if (!result?.llmError) {
+      return null;
+    }
+    return (
+      <div className="rounded-xl bg-amber-500/10 border border-amber-500/30 px-3 py-2.5 text-xs text-amber-200">
+        {result.llmError}
+      </div>
+    );
+  }
+
+  // 注释：渲染本地算法候选列表
+  // 时间：2026/12/30 10:00
+  // 作者：郭翰林
+  function renderLocalCandidates() {
+    if (!result) {
+      return null;
+    }
+    return (
+      <div className="rounded-2xl bg-[#161a22] border border-[#2a3140] p-4 space-y-3">
+        <h4 className="text-sm font-semibold text-white">本地统计引擎候选 ({result.localCandidates.length} 注)</h4>
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+          {result.localCandidates.map(function renderCandidate(candidate, index) {
+            return (
+              <div key={`${candidate.strategy}-${index}`} className="rounded-xl bg-[#10141c] border border-[#242b39] p-3 space-y-2">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="font-medium text-gray-200">
+                    {index + 1}. {candidate.strategyName}
+                  </span>
+                  <span className="text-amber-300 font-mono">评分 {candidate.score}</span>
+                </div>
+                {renderNumberRow(result.lotteryType, candidate.frontNumbers, candidate.backNumbers, 'sm')}
+                <p className="text-[11px] text-gray-500">{candidate.explanation}</p>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    );
+  }
+
+  // 注释：渲染冷热号统计摘要
+  // 时间：2026/12/30 10:00
+  // 作者：郭翰林
+  function renderStatsSummary() {
+    if (!result) {
+      return null;
+    }
+    const hotFront = [...result.frontStats].sort(function byFreq(a, b) {
+      return b.frequency - a.frequency;
+    }).slice(0, 6);
+    const coldFront = [...result.frontStats].sort(function byOmission(a, b) {
+      return b.omission - a.omission;
+    }).slice(0, 6);
+    return (
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+        {renderStatsBox('前区高频号码', hotFront, 'frequency')}
+        {renderStatsBox('前区高遗漏号码', coldFront, 'omission')}
+      </div>
+    );
+  }
+
+  // 注释：渲染单个统计摘要盒
+  // 时间：2026/12/30 10:00
+  // 作者：郭翰林
+  function renderStatsBox(title: string, stats: PredictGenerateResponse['frontStats'], metric: 'frequency' | 'omission') {
+    return (
+      <div className="rounded-xl bg-[#161a22] border border-[#2a3140] p-3.5">
+        <div className="text-gray-400 mb-2">{title}</div>
+        <div className="flex flex-wrap gap-2">
+          {stats.map(function renderStat(item) {
+            return (
+              <span key={item.number} className="px-2 py-1 rounded-md bg-[#10141c] border border-[#242b39] text-gray-300 font-mono">
+                {String(item.number).padStart(2, '0')}
+                <span className="text-gray-500 ml-1">
+                  {metric === 'frequency' ? `${item.frequency}次` : `漏${item.omission}`}
+                </span>
+              </span>
+            );
+          })}
+        </div>
+      </div>
+    );
+  }
+
+  // 注释：渲染预测历史记录表格
+  // 时间：2026/12/30 10:00
+  // 作者：郭翰林
+  function renderHistory() {
+    return (
+      <div className="rounded-2xl bg-[#161a22] border border-[#2a3140] overflow-hidden">
+        <div className="px-4 py-3 border-b border-[#2a3140] flex items-center gap-2">
+          <History className="w-4 h-4 text-gray-400" />
+          <h3 className="text-sm font-semibold text-white">我的预测历史</h3>
+        </div>
+        {historyLoading ? (
+          <div className="p-6 text-center text-xs text-gray-400">正在加载...</div>
+        ) : historyList.length === 0 ? (
+          <div className="p-6 text-center text-xs text-gray-500">暂无预测记录</div>
+        ) : (
+          <div className="divide-y divide-[#202632]">
+            {historyList.map(function renderHistoryItem(item) {
+              return (
+                <div key={item.id} className="px-4 py-3 space-y-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <span className="text-gray-200 font-medium">
+                      {item.lotteryTypeName} · 第 {item.targetIssue || '--'} 期
+                    </span>
+                    <span className="text-gray-500">
+                      {item.llmUsed ? `LLM ${item.llmProvider || ''}${item.llmConfidence ? ` · ${item.llmConfidence}%` : ''}` : '本地算法'}
+                      {' · '}
+                      {item.createTime || ''}
+                    </span>
+                  </div>
+                  {renderNumberRow(item.lotteryType, item.frontNumbers, item.backNumbers, 'sm')}
+                  {item.llmReasoning && <p className="text-[11px] text-gray-500 line-clamp-2">{item.llmReasoning}</p>}
+                </div>
+              );
+            })}
+          </div>
+        )}
+        {historyTotalPages > 1 && (
+          <div className="px-4 py-3 border-t border-[#2a3140] flex items-center justify-center gap-3 text-xs">
+            <button
+              type="button"
+              disabled={historyPage <= 1}
+              onClick={function handlePrev() {
+                setHistoryPage(historyPage - 1);
+              }}
+              className="px-3 py-1.5 rounded-lg bg-[#11151d] border border-[#2a3140] text-gray-300 disabled:opacity-40"
+            >
+              上一页
+            </button>
+            <span className="text-gray-400">第 {historyPage} / {historyTotalPages} 页</span>
+            <button
+              type="button"
+              disabled={historyPage >= historyTotalPages}
+              onClick={function handleNext() {
+                setHistoryPage(historyPage + 1);
+              }}
+              className="px-3 py-1.5 rounded-lg bg-[#11151d] border border-[#2a3140] text-gray-300 disabled:opacity-40"
+            >
+              下一页
+            </button>
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-5">
+      {renderToolbar()}
+      {renderResult()}
+      {renderHistory()}
+    </div>
+  );
+}

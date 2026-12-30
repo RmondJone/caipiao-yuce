@@ -1,0 +1,11 @@
+spring:
+  config:
+    activate:
+      on-profile: dev
+
+logging:
+  level:
+    root: INFO
+    com.caipiao: DEBUG
+    org.springframework.web: INFO
+    com.baomidou.mybatisplus: DEBUG
