@@ -14,6 +14,7 @@ import com.caipiao.domain.dto.prediction.NumberCombinationDto;
 import com.caipiao.domain.dto.prediction.PredictGenerateParamDto;
 import com.caipiao.domain.dto.prediction.PredictGenerateResponseDto;
 import com.caipiao.domain.dto.prediction.PredictionCandidateDto;
+import com.caipiao.domain.dto.prediction.PredictionHistoryClearParamDto;
 import com.caipiao.domain.dto.prediction.PredictionHistoryParamDto;
 import com.caipiao.domain.dto.prediction.PredictionHistoryResponseDto;
 import com.caipiao.domain.dto.prediction.PredictionRecordResponseDto;
@@ -21,6 +22,7 @@ import com.caipiao.domain.entity.LotteryDraw;
 import com.caipiao.domain.entity.PredictionRecord;
 import com.caipiao.lottery.LotteryRuleService;
 import com.caipiao.lottery.LotteryType;
+import com.caipiao.lottery.PrizeJudgeResult;
 import com.caipiao.mapper.PredictionRecordMapper;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -32,6 +34,7 @@ import org.springframework.stereotype.Service;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 @Slf4j
@@ -52,19 +55,21 @@ public class PredictionService {
 
     public PredictGenerateResponseDto generate(Long userId, PredictGenerateParamDto param) {
         LotteryType type = LotteryType.fromCode(param.getLotteryType());
-        List<LotteryDraw> recent = lotteryDrawService.getRecent(type, 100);
-        if (recent.isEmpty()) {
+        List<LotteryDraw> allAsc = lotteryDrawService.getAllAsc(type);
+        if (allAsc.isEmpty()) {
             throw new BusinessException(ResultCode.LOTTERY_DRAW_NOT_FOUND.getCode(),
                     "暂无" + type.getDisplayName() + "开奖数据，请先在「开奖数据」中同步历史开奖");
         }
+        List<LotteryDraw> allDesc = new ArrayList<>(allAsc);
+        Collections.reverse(allDesc);
 
-        String latestIssue = recent.get(0).getIssue();
+        String latestIssue = allDesc.get(0).getIssue();
         String targetIssue = (param.getTargetIssue() != null && !param.getTargetIssue().isBlank())
                 ? param.getTargetIssue().trim()
                 : computeNextIssue(type, latestIssue);
         int candidateCount = param.getCandidateCount() == null ? 5 : Math.max(1, Math.min(param.getCandidateCount(), 10));
 
-        LocalPredictionResult local = localPredictionEngine.generate(type, recent, candidateCount, targetIssue);
+        LocalPredictionResult local = localPredictionEngine.generate(type, allDesc, candidateCount, targetIssue);
 
         boolean includeLlm = param.getIncludeLlm() == null || param.getIncludeLlm();
         LlmPredictionDto llmResult = null;
@@ -77,7 +82,7 @@ public class PredictionService {
             llmError = "尚未开启大模型融合预测，请前往「大模型接入」开启并配置 API Key";
         } else {
             String systemPrompt = llmPromptBuilder.buildSystemPrompt();
-            String userPrompt = llmPromptBuilder.buildUserPrompt(type, targetIssue, recent, local);
+            String userPrompt = llmPromptBuilder.buildUserPrompt(type, targetIssue, allDesc, local);
             LlmChatResult chatResult = llmClientRouter.chatActive(systemPrompt, userPrompt);
             if (!chatResult.isSuccess()) {
                 llmError = "大模型调用失败: " + chatResult.getError();
@@ -179,21 +184,107 @@ public class PredictionService {
                 // 忽略解析异常
             }
         }
-        return PredictionRecordResponseDto.builder()
+        List<Integer> frontNumbers = lotteryRuleService.fromCsv(record.getFrontNumbers());
+        List<Integer> backNumbers = lotteryRuleService.fromCsv(record.getBackNumbers());
+        LotteryDraw draw = (record.getTargetIssue() != null && !record.getTargetIssue().isBlank())
+                ? lotteryDrawService.getByIssue(type, record.getTargetIssue())
+                : null;
+
+        PredictionRecordResponseDto.PredictionRecordResponseDtoBuilder builder = PredictionRecordResponseDto.builder()
                 .id(record.getId())
                 .lotteryType(record.getLotteryType())
                 .lotteryTypeName(type.getDisplayName())
                 .targetIssue(record.getTargetIssue())
-                .frontNumbers(lotteryRuleService.fromCsv(record.getFrontNumbers()))
-                .backNumbers(lotteryRuleService.fromCsv(record.getBackNumbers()))
+                .frontNumbers(frontNumbers)
+                .backNumbers(backNumbers)
                 .llmUsed(record.getLlmUsed() != null && record.getLlmUsed() == 1)
                 .llmProvider(record.getLlmProvider())
                 .llmModel(record.getLlmModel())
                 .llmConfidence(record.getLlmConfidence())
                 .llmReasoning(record.getLlmReasoning())
                 .localCandidates(localCandidates)
-                .createTime(record.getCreateTime() != null ? record.getCreateTime().format(DATE_TIME_FORMATTER) : null)
-                .build();
+                .createTime(record.getCreateTime() != null ? record.getCreateTime().format(DATE_TIME_FORMATTER) : null);
+
+        if (draw == null) {
+            fillCandidateDrawnState(localCandidates, false, null, null, type);
+            builder.drawn(false).won(false);
+            return builder.build();
+        }
+
+        List<Integer> drawFront = lotteryRuleService.fromCsv(draw.getFrontNumbers());
+        List<Integer> drawBack = lotteryRuleService.fromCsv(draw.getBackNumbers());
+        PrizeJudgeResult judge = lotteryRuleService.judge(type, frontNumbers, backNumbers, drawFront, drawBack);
+        fillCandidateDrawnState(localCandidates, true, drawFront, drawBack, type);
+        builder.drawn(true)
+                .won(judge.isWon())
+                .prizeLevel(judge.getPrizeLevel())
+                .prizeRule(judge.getPrizeRule())
+                .drawDate(draw.getDrawDate() != null ? draw.getDrawDate().toString() : null)
+                .drawFrontNumbers(drawFront)
+                .drawBackNumbers(drawBack)
+                .matchedFrontNumbers(intersection(frontNumbers, drawFront))
+                .matchedBackNumbers(intersection(backNumbers, drawBack))
+                .matchedFrontCount(judge.getMatchedFront())
+                .matchedBackCount(judge.getMatchedBack());
+        return builder.build();
+    }
+
+    public void clearHistory(Long userId, PredictionHistoryClearParamDto param) {
+        LambdaQueryWrapper<PredictionRecord> wrapper = new LambdaQueryWrapper<PredictionRecord>()
+                .eq(PredictionRecord::getUserId, userId);
+        if (param != null && param.getLotteryType() != null && !param.getLotteryType().isBlank()) {
+            LotteryType type = LotteryType.fromCode(param.getLotteryType());
+            wrapper.eq(PredictionRecord::getLotteryType, type.getCode());
+        }
+        predictionRecordMapper.delete(wrapper);
+    }
+
+    private List<Integer> intersection(List<Integer> source, List<Integer> target) {
+        List<Integer> result = new ArrayList<>();
+        for (Integer num : source) {
+            if (target.contains(num)) {
+                result.add(num);
+            }
+        }
+        return result;
+    }
+
+    // 注释：为本地候选号码填充开奖匹配与中奖状态
+    // 时间：2026/12/30 20:00
+    // 作者：郭翰林
+    private void fillCandidateDrawnState(
+            List<PredictionCandidateDto> candidates,
+            boolean drawn,
+            List<Integer> drawFront,
+            List<Integer> drawBack,
+            LotteryType type
+    ) {
+        if (candidates == null || candidates.isEmpty()) {
+            return;
+        }
+        for (PredictionCandidateDto candidate : candidates) {
+            List<Integer> candidateFront = candidate.getFrontNumbers() == null
+                    ? new ArrayList<>() : candidate.getFrontNumbers();
+            List<Integer> candidateBack = candidate.getBackNumbers() == null
+                    ? new ArrayList<>() : candidate.getBackNumbers();
+            candidate.setDrawn(drawn);
+            if (!drawn || drawFront == null || drawBack == null) {
+                candidate.setWon(false);
+                candidate.setMatchedFrontCount(0);
+                candidate.setMatchedBackCount(0);
+                candidate.setMatchedFrontNumbers(new ArrayList<>());
+                candidate.setMatchedBackNumbers(new ArrayList<>());
+                continue;
+            }
+            PrizeJudgeResult judge = lotteryRuleService.judge(type, candidateFront, candidateBack, drawFront, drawBack);
+            candidate.setWon(judge.isWon());
+            candidate.setPrizeLevel(judge.getPrizeLevel());
+            candidate.setPrizeRule(judge.getPrizeRule());
+            candidate.setMatchedFrontCount(judge.getMatchedFront());
+            candidate.setMatchedBackCount(judge.getMatchedBack());
+            candidate.setMatchedFrontNumbers(intersection(candidateFront, drawFront));
+            candidate.setMatchedBackNumbers(intersection(candidateBack, drawBack));
+        }
     }
 
     private LlmPredictionDto parseLlmResult(LotteryType type, LlmChatResult chatResult) throws Exception {

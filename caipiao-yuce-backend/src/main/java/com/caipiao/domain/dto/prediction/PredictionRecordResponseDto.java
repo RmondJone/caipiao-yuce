@@ -51,6 +51,39 @@ public class PredictionRecordResponseDto {
     @Schema(description = "本地候选列表")
     private List<PredictionCandidateDto> localCandidates;
 
+    @Schema(description = "目标期号是否已开奖")
+    private Boolean drawn;
+
+    @Schema(description = "是否中奖（未开奖时为 false）")
+    private Boolean won;
+
+    @Schema(description = "中奖奖级", example = "三等奖")
+    private String prizeLevel;
+
+    @Schema(description = "中奖规则说明")
+    private String prizeRule;
+
+    @Schema(description = "开奖日期")
+    private String drawDate;
+
+    @Schema(description = "开奖号码前区")
+    private List<Integer> drawFrontNumbers;
+
+    @Schema(description = "开奖号码后区")
+    private List<Integer> drawBackNumbers;
+
+    @Schema(description = "命中前区号码")
+    private List<Integer> matchedFrontNumbers;
+
+    @Schema(description = "命中后区号码")
+    private List<Integer> matchedBackNumbers;
+
+    @Schema(description = "前区命中个数")
+    private Integer matchedFrontCount;
+
+    @Schema(description = "后区命中个数")
+    private Integer matchedBackCount;
+
     @Schema(description = "创建时间")
     private String createTime;
 }

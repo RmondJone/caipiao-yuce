@@ -4,6 +4,7 @@ import com.caipiao.common.response.Result;
 import com.caipiao.common.security.AuthPrincipal;
 import com.caipiao.domain.dto.prediction.PredictGenerateParamDto;
 import com.caipiao.domain.dto.prediction.PredictGenerateResponseDto;
+import com.caipiao.domain.dto.prediction.PredictionHistoryClearParamDto;
 import com.caipiao.domain.dto.prediction.PredictionHistoryParamDto;
 import com.caipiao.domain.dto.prediction.PredictionHistoryResponseDto;
 import com.caipiao.service.PredictionService;
@@ -42,5 +43,15 @@ public class AppPredictController {
     ) {
         PredictionHistoryParamDto effective = param != null ? param : new PredictionHistoryParamDto();
         return Result.success(predictionService.history(principal.getUserId(), effective));
+    }
+
+    @Operation(summary = "一键清空当前用户的预测历史")
+    @PostMapping("/history/clear")
+    public Result<Void> clearHistory(
+            @AuthenticationPrincipal AuthPrincipal principal,
+            @RequestBody(required = false) PredictionHistoryClearParamDto param
+    ) {
+        predictionService.clearHistory(principal.getUserId(), param);
+        return Result.success();
     }
 }

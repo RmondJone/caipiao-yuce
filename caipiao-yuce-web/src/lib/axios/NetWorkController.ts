@@ -28,6 +28,7 @@ import type { LotterySyncResponse } from '../modules/lottery/models/response/lot
 
 import type { PredictGenerateRequest } from '../modules/prediction/models/request/predictGenerate.request';
 import type { PredictionHistoryRequest } from '../modules/prediction/models/request/predictionHistory.request';
+import type { PredictionHistoryClearRequest } from '../modules/prediction/models/request/predictionHistoryClear.request';
 import type { PredictGenerateResponse } from '../modules/prediction/models/response/predictGenerate.response';
 import type { PredictionHistoryResponse } from '../modules/prediction/models/response/predictionHistory.response';
 
@@ -148,6 +149,11 @@ export class NetWorkController {
   /// 注释：查询预测历史
   static async getPredictionHistory(request: PredictionHistoryRequest): Promise<ApiResponse<PredictionHistoryResponse>> {
     return post<PredictionHistoryResponse>('/api/predict/history', request);
+  }
+
+  /// 注释：一键清空预测历史
+  static async clearPredictionHistory(request?: PredictionHistoryClearRequest): Promise<ApiResponse<void>> {
+    return post<void>('/api/predict/history/clear', request || {});
   }
 
   /// 注释：查询是否中奖

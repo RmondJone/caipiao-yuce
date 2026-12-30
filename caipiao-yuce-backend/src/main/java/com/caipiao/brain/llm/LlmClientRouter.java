@@ -110,13 +110,15 @@ public class LlmClientRouter {
 
                 String content = extractContent(protocol, body);
                 if (isBlank(content)) {
+                    String stopReason = extractStopReason(protocol, body);
+                    String reasonText = isBlank(stopReason) ? "" : "（stop_reason=" + stopReason + "，可能输出被截断）";
                     return LlmChatResult.builder()
                             .success(false)
                             .provider(provider.getCode())
                             .model(model)
                             .baseUrl(baseUrl)
                             .elapsedMs(System.currentTimeMillis() - start)
-                            .error("响应中未提取到有效文本: " + truncate(body, 300))
+                            .error("响应中未提取到有效文本" + reasonText + ": " + truncate(body, 300))
                             .build();
                 }
                 return LlmChatResult.builder()
@@ -183,7 +185,7 @@ public class LlmClientRouter {
         }
         String jsonBody = objectMapper.writeValueAsString(java.util.Map.of(
                 "model", model,
-                "max_tokens", 2000,
+                "max_tokens", 4096,
                 "temperature", 0.3,
                 "system", systemPrompt,
                 "messages", List.of(java.util.Map.of("role", "user", "content", userPrompt))
@@ -207,7 +209,7 @@ public class LlmClientRouter {
                         "role", "user",
                         "parts", List.of(java.util.Map.of("text", userPrompt))
                 )),
-                "generationConfig", java.util.Map.of("temperature", 0.3, "maxOutputTokens", 2000)
+                "generationConfig", java.util.Map.of("temperature", 0.3, "maxOutputTokens", 4096)
         ));
         Request request = new Request.Builder()
                 .url(targetUrl)
@@ -220,6 +222,7 @@ public class LlmClientRouter {
         JsonNode root = objectMapper.readTree(body);
         if ("ANTHROPIC".equals(protocol)) {
             StringBuilder sb = new StringBuilder();
+            StringBuilder thinking = new StringBuilder();
             JsonNode content = root.path("content");
             if (content.isArray()) {
                 for (JsonNode block : content) {
@@ -227,9 +230,14 @@ public class LlmClientRouter {
                     if (!text.isEmpty()) {
                         sb.append(text);
                     }
+                    String think = block.path("thinking").asText("");
+                    if (!think.isEmpty()) {
+                        thinking.append(think);
+                    }
                 }
             }
-            return sb.toString();
+            // 深度思考模型可能只输出 thinking 块，此时回退使用思考内容，避免直接判定失败
+            return sb.length() > 0 ? sb.toString() : thinking.toString();
         }
         if ("GEMINI".equals(protocol)) {
             JsonNode candidates = root.path("candidates");
@@ -258,6 +266,32 @@ public class LlmClientRouter {
             return content;
         }
         return "";
+    }
+
+    // 注释：提取响应中的结束原因，便于定位输出截断问题
+    // 时间：2026/12/30 19:00
+    // 作者：郭翰林
+    private String extractStopReason(String protocol, String body) {
+        try {
+            JsonNode root = objectMapper.readTree(body);
+            if ("ANTHROPIC".equals(protocol)) {
+                return root.path("stop_reason").asText("");
+            }
+            if ("GEMINI".equals(protocol)) {
+                JsonNode candidates = root.path("candidates");
+                if (candidates.isArray() && !candidates.isEmpty()) {
+                    return candidates.get(0).path("finishReason").asText("");
+                }
+                return "";
+            }
+            JsonNode choices = root.path("choices");
+            if (choices.isArray() && !choices.isEmpty()) {
+                return choices.get(0).path("finish_reason").asText("");
+            }
+            return "";
+        } catch (Exception e) {
+            return "";
+        }
     }
 
     private boolean isUsableApiKey(String apiKey) {

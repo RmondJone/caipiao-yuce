@@ -33,10 +33,8 @@ public class LlmPromptBuilder {
                 .append(type.getBackLabel()).append(" ").append(type.getBackCount()).append(" 个 1~")
                 .append(type.getBackMax()).append(" 的互不相同号码。\n\n");
 
-        sb.append("近期开奖（由新到旧，最多50期）：\n");
-        int limit = Math.min(recentDesc.size(), 50);
-        for (int i = 0; i < limit; i++) {
-            LotteryDraw draw = recentDesc.get(i);
+        sb.append("全部历史开奖（由新到旧，共 ").append(recentDesc.size()).append(" 期）：\n");
+        for (LotteryDraw draw : recentDesc) {
             sb.append("第").append(draw.getIssue()).append("期: 前区[")
                     .append(draw.getFrontNumbers()).append("] 后区[")
                     .append(draw.getBackNumbers()).append("]\n");
@@ -54,7 +52,7 @@ public class LlmPromptBuilder {
                     .append(candidate.getScore()).append("\n");
         }
 
-        sb.append("\n请综合近期冷热号、遗漏回补、奇偶与大小区间分布，给出你的推荐。输出 JSON 格式严格如下：\n");
+        sb.append("\n请综合以上全部 ").append(recentDesc.size()).append(" 期历史开奖数据的冷热号、遗漏回补、奇偶与大小区间分布，给出你的推荐。输出 JSON 格式严格如下：\n");
         sb.append("{\"frontNumbers\":[...],\"backNumbers\":[...],\"confidence\":0到100的整数,")
                 .append("\"reasoning\":\"不超过200字的中文分析理由\",\"alternatives\":[{\"frontNumbers\":[...],\"backNumbers\":[...]}]}\n");
         sb.append("alternatives 最多2组，可选。请务必确保号码个数、范围、去重全部符合规则。");

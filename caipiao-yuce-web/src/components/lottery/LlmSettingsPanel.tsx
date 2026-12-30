@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { Activity, CheckCircle2, KeyRound, Loader2, Save, XCircle } from 'lucide-react';
 import { NetWorkController } from '@/lib/axios/NetWorkController';
 import { useToast } from '@/components/common/ToastProvider';
+import { Switch } from '@/components/common/Switch';
 import type { LlmProviderItem, LlmProvidersResponse } from '@/lib/modules/config/models/response/llmProviders.response';
 import type { CheckLlmResponse } from '@/lib/modules/config/models/response/checkLlm.response';
 
@@ -28,6 +29,8 @@ export function LlmSettingsPanel() {
   const [form, setForm] = useState<ProviderFormState>(EMPTY_FORM);
   const [testing, setTesting] = useState<boolean>(false);
   const [saving, setSaving] = useState<boolean>(false);
+  const [togglingLlm, setTogglingLlm] = useState<boolean>(false);
+  const [changingProvider, setChangingProvider] = useState<boolean>(false);
   const [testResult, setTestResult] = useState<CheckLlmResponse | null>(null);
 
   const currentProvider = providers.find(function findProvider(item) {
@@ -107,8 +110,6 @@ export function LlmSettingsPanel() {
     }
     setSaving(true);
     try {
-      await saveConfig('LLM_ENABLED', String(llmEnabled), 0);
-      await saveConfig('LLM_PROVIDER', activeProvider, 0);
       await saveConfig(currentProvider.baseUrlConfigKey, form.baseUrl.trim() || currentProvider.defaultBaseUrl, 0);
       await saveConfig(currentProvider.modelConfigKey, form.modelName.trim() || currentProvider.defaultModel, 0);
       const apiKey = form.apiKey.trim();
@@ -121,6 +122,41 @@ export function LlmSettingsPanel() {
       showToast(err instanceof Error ? err.message : '保存失败', 'error');
     } finally {
       setSaving(false);
+    }
+  }
+
+  // 注释：切换大模型融合总开关并立即保存生效
+  // 时间：2026/12/30 18:00
+  // 作者：郭翰林
+  async function handleToggleLlm(checked: boolean) {
+    setLlmEnabled(checked);
+    setTogglingLlm(true);
+    try {
+      await saveConfig('LLM_ENABLED', String(checked), 0);
+      showToast(checked ? '大模型融合预测已开启并立即生效' : '大模型融合预测已关闭并立即生效', 'success');
+    } catch (err) {
+      setLlmEnabled(!checked);
+      showToast(err instanceof Error ? err.message : '切换大模型开关失败', 'error');
+    } finally {
+      setTogglingLlm(false);
+    }
+  }
+
+  // 注释：切换默认调用厂商并立即保存生效
+  // 时间：2026/12/30 18:00
+  // 作者：郭翰林
+  async function handleChangeActiveProvider(nextProvider: string) {
+    const previous = activeProvider;
+    setActiveProvider(nextProvider);
+    setChangingProvider(true);
+    try {
+      await saveConfig('LLM_PROVIDER', nextProvider, 0);
+      showToast('默认调用厂商已切换并立即生效', 'success');
+    } catch (err) {
+      setActiveProvider(previous);
+      showToast(err instanceof Error ? err.message : '切换默认厂商失败', 'error');
+    } finally {
+      setChangingProvider(false);
     }
   }
 
@@ -192,36 +228,37 @@ export function LlmSettingsPanel() {
   // 作者：郭翰林
   function renderGlobalSwitch() {
     return (
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-[#161a22] border border-[#2a3140] p-4">
+      <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center sm:justify-between gap-4 rounded-2xl bg-[#161a22] border border-[#2a3140] p-4">
         <div className="space-y-1">
           <div className="text-sm font-semibold text-white flex items-center gap-2">
             <Activity className="w-4 h-4 text-amber-400" />
             大模型融合预测总开关
           </div>
           <p className="text-[11px] text-gray-500">
-            开启后，生成预测时会调用当前启用厂商的大模型进行融合分析；未配置 Key 或调用失败时自动降级为本地统计结果。
+            开启后，生成预测时会调用当前启用厂商的大模型进行融合分析；未配置 Key 或调用失败时自动降级为本地统计结果。开关与默认厂商切换后立即生效，无需额外保存。
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-4">
-          <label className="inline-flex items-center gap-2 text-xs text-gray-300 cursor-pointer">
-            <input
-              type="checkbox"
+        <div className="flex flex-wrap items-center gap-4 sm:gap-5">
+          <div className="flex items-center gap-2.5">
+            <Switch
               checked={llmEnabled}
-              onChange={function handleToggle(e) {
-                setLlmEnabled(e.target.checked);
-              }}
-              className="w-4 h-4 accent-rose-500"
+              disabled={togglingLlm}
+              ariaLabel="大模型融合预测总开关"
+              onChange={handleToggleLlm}
             />
-            {llmEnabled ? '已开启' : '已关闭'}
-          </label>
+            <span className={`text-xs font-medium ${llmEnabled ? 'text-emerald-300' : 'text-gray-400'}`}>
+              {togglingLlm ? '切换中...' : (llmEnabled ? '已开启' : '已关闭')}
+            </span>
+          </div>
           <div className="flex items-center gap-2">
             <span className="text-xs text-gray-500">默认调用厂商</span>
             <select
               value={activeProvider}
+              disabled={changingProvider}
               onChange={function handleActiveChange(e) {
-                setActiveProvider(e.target.value);
+                handleChangeActiveProvider(e.target.value);
               }}
-              className="bg-[#0f131b] border border-[#2a3140] rounded-lg px-3 py-1.5 text-xs text-white focus:outline-none focus:border-rose-500"
+              className="bg-[#0f131b] border border-[#2a3140] rounded-lg px-3 py-1.5 text-xs text-white focus:outline-none focus:border-rose-500 disabled:opacity-50"
             >
               {providers.map(function renderOption(provider) {
                 return <option key={provider.provider} value={provider.provider}>{provider.displayName}</option>;

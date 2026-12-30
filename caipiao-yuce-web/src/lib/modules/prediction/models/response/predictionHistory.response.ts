@@ -13,6 +13,17 @@ export interface PredictionRecordItem {
   llmConfidence?: number | null;
   llmReasoning?: string | null;
   localCandidates: PredictionCandidate[];
+  drawn?: boolean;
+  won?: boolean;
+  prizeLevel?: string | null;
+  prizeRule?: string | null;
+  drawDate?: string | null;
+  drawFrontNumbers?: number[] | null;
+  drawBackNumbers?: number[] | null;
+  matchedFrontNumbers?: number[] | null;
+  matchedBackNumbers?: number[] | null;
+  matchedFrontCount?: number | null;
+  matchedBackCount?: number | null;
   createTime?: string | null;
 }
 

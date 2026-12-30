@@ -1,13 +1,15 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { BrainCircuit, History, Loader2, Sparkles, Wand2 } from 'lucide-react';
+import { BrainCircuit, ChevronDown, History, Loader2, Sparkles, Trash2, Wand2 } from 'lucide-react';
 import { NetWorkController } from '@/lib/axios/NetWorkController';
 import { useToast } from '@/components/common/ToastProvider';
+import { Switch } from '@/components/common/Switch';
 import type { LotteryTypeMeta } from '@/lib/modules/lottery/models/response/lotteryType.response';
 import type { PredictGenerateResponse } from '@/lib/modules/prediction/models/response/predictGenerate.response';
 import type { PredictionRecordItem } from '@/lib/modules/prediction/models/response/predictionHistory.response';
 import { NumberBall, resolveBallTone } from './NumberBall';
+import { PredictionHistoryDetail } from './PredictionHistoryDetail';
 
 interface PredictionPanelProps {
   types: LotteryTypeMeta[];
@@ -30,6 +32,9 @@ export function PredictionPanel({ types }: PredictionPanelProps) {
   const [historyPage, setHistoryPage] = useState<number>(1);
   const [historyTotalPages, setHistoryTotalPages] = useState<number>(1);
   const [historyLoading, setHistoryLoading] = useState<boolean>(false);
+  const [expandedId, setExpandedId] = useState<number | null>(null);
+  const [clearConfirm, setClearConfirm] = useState<boolean>(false);
+  const [clearing, setClearing] = useState<boolean>(false);
 
   const currentType = types.find(function matchType(item) {
     return item.code === selectedType;
@@ -59,6 +64,8 @@ export function PredictionPanel({ types }: PredictionPanelProps) {
 
   useEffect(function loadHistoryOnTypeChange() {
     setResult(null);
+    setExpandedId(null);
+    setClearConfirm(false);
     loadHistory(selectedType, historyPage);
   }, [selectedType, historyPage]);
 
@@ -86,6 +93,31 @@ export function PredictionPanel({ types }: PredictionPanelProps) {
       showToast(err instanceof Error ? err.message : '预测请求失败', 'error');
     } finally {
       setGenerating(false);
+    }
+  }
+
+  // 注释：一键清空当前彩种的预测历史
+  // 时间：2026/12/30 18:00
+  // 作者：郭翰林
+  async function handleClearHistory() {
+    setClearing(true);
+    try {
+      const res = await NetWorkController.clearPredictionHistory({ lotteryType: selectedType });
+      if (res?.code === 200) {
+        showToast('预测历史已清空', 'success');
+        setClearConfirm(false);
+        setHistoryPage(1);
+        setHistoryList([]);
+        setHistoryTotalPages(1);
+        setExpandedId(null);
+        await loadHistory(selectedType, 1);
+      } else {
+        showToast(res?.message || '清空预测历史失败', 'error');
+      }
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : '清空请求失败', 'error');
+    } finally {
+      setClearing(false);
     }
   }
 
@@ -143,17 +175,21 @@ export function PredictionPanel({ types }: PredictionPanelProps) {
               })}
             </select>
           </div>
-          <label className="col-span-2 sm:col-span-1 inline-flex items-center gap-2 text-xs text-gray-300 sm:pb-2 cursor-pointer self-center">
-            <input
-              type="checkbox"
-              checked={includeLlm}
-              onChange={function handleToggleLlm(e) {
-                setIncludeLlm(e.target.checked);
-              }}
-              className="accent-rose-500 w-4 h-4"
-            />
-            启用大模型融合分析
-          </label>
+          <div className="col-span-2 sm:col-span-1 sm:self-end">
+            <label className="block text-[11px] text-gray-500 mb-1 text-center sm:text-left">启用大模型融合分析</label>
+            <div className="flex items-center justify-center sm:justify-start gap-2 h-11 sm:h-[38px]">
+              <Switch
+                checked={includeLlm}
+                ariaLabel="启用大模型融合分析"
+                onChange={function handleToggleLlm(checked) {
+                  setIncludeLlm(checked);
+                }}
+              />
+              <span className={`text-xs font-medium ${includeLlm ? 'text-amber-300' : 'text-gray-400'}`}>
+                {includeLlm ? '已开启' : '已关闭'}
+              </span>
+            </div>
+          </div>
           <button
             type="button"
             onClick={handleGenerate}
@@ -350,41 +386,191 @@ export function PredictionPanel({ types }: PredictionPanelProps) {
     );
   }
 
+  // 注释：渲染历史开奖号码与命中高亮
+  // 时间：2026/12/30 18:00
+  // 作者：郭翰林
+  function renderDrawCompareBalls(
+    typeCode: string,
+    front: number[],
+    back: number[],
+    matchedFront: number[],
+    matchedBack: number[]
+  ) {
+    const frontTone = resolveBallTone(typeCode, 'front');
+    const backTone = resolveBallTone(typeCode, 'back');
+    return (
+      <div className="flex flex-wrap items-center gap-1.5">
+        {front.map(function renderFront(num) {
+          const matched = matchedFront.includes(num);
+          return <NumberBall key={`df-${num}`} number={num} tone={frontTone} size="sm" matched={matched} dim={!matched} />;
+        })}
+        <span className="text-gray-600">+</span>
+        {back.map(function renderBack(num) {
+          const matched = matchedBack.includes(num);
+          return <NumberBall key={`db-${num}`} number={num} tone={backTone} size="sm" matched={matched} dim={!matched} />;
+        })}
+      </div>
+    );
+  }
+
+  // 注释：渲染预测记录的开奖/中奖状态标记
+  // 时间：2026/12/30 18:00
+  // 作者：郭翰林
+  function renderHistoryStatus(item: PredictionRecordItem) {
+    if (!item.drawn) {
+      return (
+        <span className="px-2 py-0.5 rounded bg-amber-500/10 border border-amber-500/30 text-amber-300 text-[11px]">未开奖</span>
+      );
+    }
+    if (item.won) {
+      return (
+        <span className="px-2 py-0.5 rounded bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-[11px]">
+          已中奖 · {item.prizeLevel || '中奖'}
+        </span>
+      );
+    }
+    return (
+      <span className="px-2 py-0.5 rounded bg-gray-500/10 border border-[#2a3140] text-gray-400 text-[11px]">未中奖</span>
+    );
+  }
+
+  // 注释：切换历史记录展开状态
+  // 时间：2026/12/30 20:00
+  // 作者：郭翰林
+  function handleToggleExpand(id: number) {
+    setExpandedId(function prev(current) {
+      return current === id ? null : id;
+    });
+  }
+
+  // 注释：渲染单条预测历史记录
+  // 时间：2026/12/30 18:00
+  // 作者：郭翰林
+  function renderHistoryItem(item: PredictionRecordItem) {
+    const expanded = expandedId === item.id;
+    return (
+      <div key={item.id} className={expanded ? 'bg-[#141922]' : ''}>
+        <button
+          type="button"
+          onClick={function handleClick() {
+            handleToggleExpand(item.id);
+          }}
+          aria-expanded={expanded}
+          className="w-full text-left px-4 py-3 space-y-2 hover:bg-[#141922] transition-colors"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-gray-200 font-medium">
+                {item.lotteryTypeName} · 第 {item.targetIssue || '--'} 期
+              </span>
+              {renderHistoryStatus(item)}
+              {item.drawn && item.drawDate && <span className="text-[11px] text-gray-500">开奖日 {item.drawDate}</span>}
+            </div>
+            <span className="text-gray-500">
+              {item.llmUsed ? `LLM ${item.llmProvider || ''}${item.llmConfidence ? ` · ${item.llmConfidence}%` : ''}` : '本地算法'}
+              {' · '}
+              {item.createTime || ''}
+            </span>
+          </div>
+          <div className="space-y-1.5">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-[11px] text-gray-500 w-14 shrink-0">预测号码</span>
+              {renderNumberRow(item.lotteryType, item.frontNumbers, item.backNumbers, 'sm')}
+            </div>
+            {item.drawn && item.drawFrontNumbers ? (
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-[11px] text-gray-500 w-14 shrink-0">开奖号码</span>
+                {renderDrawCompareBalls(
+                  item.lotteryType,
+                  item.drawFrontNumbers,
+                  item.drawBackNumbers || [],
+                  item.matchedFrontNumbers || [],
+                  item.matchedBackNumbers || []
+                )}
+                <span className="text-[11px] text-gray-400">
+                  命中 {item.matchedFrontCount ?? 0} + {item.matchedBackCount ?? 0}
+                </span>
+              </div>
+            ) : (
+              <div className="text-[11px] text-gray-500 pl-16">该期尚未开奖，开奖后自动展示开奖号码与中奖结果</div>
+            )}
+          </div>
+          {item.drawn && item.won && item.prizeRule && <p className="text-[11px] text-emerald-300/80">{item.prizeRule}</p>}
+          {item.llmReasoning && <p className="text-[11px] text-gray-500 line-clamp-2">{item.llmReasoning}</p>}
+          <div className="flex items-center justify-end gap-1 text-[11px] text-gray-500 pt-0.5">
+            {expanded ? '收起详情' : '点击查看当时预测结果与候选命中详情'}
+            <ChevronDown className={`w-3.5 h-3.5 transition-transform ${expanded ? 'rotate-180' : ''}`} />
+          </div>
+        </button>
+        {expanded && <PredictionHistoryDetail item={item} />}
+      </div>
+    );
+  }
+
+  // 注释：渲染清空历史操作区
+  // 时间：2026/12/30 18:00
+  // 作者：郭翰林
+  function renderHistoryActions() {
+    if (clearConfirm) {
+      return (
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-[11px] text-rose-300">确认清空{currentType?.displayName}预测历史？</span>
+          <button
+            type="button"
+            onClick={handleClearHistory}
+            disabled={clearing}
+            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-[11px] font-medium bg-rose-600 text-white disabled:opacity-50 active:scale-[0.98]"
+          >
+            {clearing ? <Loader2 className="w-3 h-3 animate-spin" /> : <Trash2 className="w-3 h-3" />}
+            确认清空
+          </button>
+          <button
+            type="button"
+            onClick={function handleCancelClear() {
+              setClearConfirm(false);
+            }}
+            disabled={clearing}
+            className="px-3 py-1.5 rounded-lg text-[11px] text-gray-400 hover:text-white disabled:opacity-50"
+          >
+            取消
+          </button>
+        </div>
+      );
+    }
+    return (
+      <button
+        type="button"
+        onClick={function handleAskClear() {
+          setClearConfirm(true);
+        }}
+        disabled={historyList.length === 0 || historyLoading}
+        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-[11px] bg-[#0f131b] border border-[#2a3140] text-gray-400 hover:border-rose-500/60 hover:text-rose-300 disabled:opacity-40 active:scale-[0.98]"
+      >
+        <Trash2 className="w-3 h-3" />
+        清空历史
+      </button>
+    );
+  }
+
   // 注释：渲染预测历史记录表格
   // 时间：2026/12/30 10:00
   // 作者：郭翰林
   function renderHistory() {
     return (
       <div className="rounded-2xl bg-[#161a22] border border-[#2a3140] overflow-hidden">
-        <div className="px-4 py-3 border-b border-[#2a3140] flex items-center gap-2">
-          <History className="w-4 h-4 text-gray-400" />
-          <h3 className="text-sm font-semibold text-white">我的预测历史</h3>
+        <div className="px-4 py-3 border-b border-[#2a3140] flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <History className="w-4 h-4 text-gray-400" />
+            <h3 className="text-sm font-semibold text-white">我的预测历史</h3>
+          </div>
+          {renderHistoryActions()}
         </div>
         {historyLoading ? (
           <div className="p-6 text-center text-xs text-gray-400">正在加载...</div>
         ) : historyList.length === 0 ? (
           <div className="p-6 text-center text-xs text-gray-500">暂无预测记录</div>
         ) : (
-          <div className="divide-y divide-[#202632]">
-            {historyList.map(function renderHistoryItem(item) {
-              return (
-                <div key={item.id} className="px-4 py-3 space-y-2">
-                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                    <span className="text-gray-200 font-medium">
-                      {item.lotteryTypeName} · 第 {item.targetIssue || '--'} 期
-                    </span>
-                    <span className="text-gray-500">
-                      {item.llmUsed ? `LLM ${item.llmProvider || ''}${item.llmConfidence ? ` · ${item.llmConfidence}%` : ''}` : '本地算法'}
-                      {' · '}
-                      {item.createTime || ''}
-                    </span>
-                  </div>
-                  {renderNumberRow(item.lotteryType, item.frontNumbers, item.backNumbers, 'sm')}
-                  {item.llmReasoning && <p className="text-[11px] text-gray-500 line-clamp-2">{item.llmReasoning}</p>}
-                </div>
-              );
-            })}
-          </div>
+          <div className="divide-y divide-[#202632]">{historyList.map(renderHistoryItem)}</div>
         )}
         {historyTotalPages > 1 && (
           <div className="px-4 py-3 border-t border-[#2a3140] flex items-center justify-center gap-3 text-xs">
