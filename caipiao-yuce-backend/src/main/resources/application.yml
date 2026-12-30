@@ -74,7 +74,6 @@ mybatis-plus:
   type-aliases-package: com.caipiao.domain.entity
   configuration:
     map-underscore-to-camel-case: true
-    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
 
 springdoc:
   api-docs:

@@ -62,6 +62,19 @@ public class PushConfigService {
         return !getChannelWebhook(channel).isBlank();
     }
 
+    // 注释：获取所有已配置 Webhook 的可用推送渠道
+    // 时间：2026/12/30 23:40
+    public List<String> getConfiguredChannels() {
+        List<String> channels = new ArrayList<>();
+        if (isChannelConfigured(CHANNEL_DINGTALK)) {
+            channels.add(CHANNEL_DINGTALK);
+        }
+        if (isChannelConfigured(CHANNEL_FEISHU)) {
+            channels.add(CHANNEL_FEISHU);
+        }
+        return channels;
+    }
+
     public List<PushConfigResponseDto.PushChannelConfigDto> getChannels() {
         List<PushConfigResponseDto.PushChannelConfigDto> channels = new ArrayList<>();
         channels.add(buildChannelDto(CHANNEL_DINGTALK));

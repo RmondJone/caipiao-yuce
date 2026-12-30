@@ -1,6 +1,13 @@
 # 显式指定 Compose 项目名，避免与其他项目的 deploy 目录重名导致容器/镜像互相覆盖
 name: caipiao-yuce
 
+# 统一限制容器日志大小，防止 json-file 日志无限增长占满磁盘
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
 services:
   mysql:
     image: mysql:8.0
@@ -16,6 +23,9 @@ services:
       - --character-set-server=utf8mb4
       - --collation-server=utf8mb4_unicode_ci
       - --default-authentication-plugin=mysql_native_password
+      # 单机部署无需 binlog，关闭可避免写入日志持续膨胀磁盘
+      - --disable-log-bin
+    logging: *default-logging
     volumes:
       - caipiao_mysql_data:/var/lib/mysql
     healthcheck:
@@ -33,7 +43,8 @@ services:
     # 仅容器网络内部可见，不向宿主机暴露端口
     expose:
       - "6379"
-    command: redis-server --appendonly yes --appendfsync everysec
+    command: redis-server --appendonly yes --appendfsync everysec --auto-aof-rewrite-percentage 100 --auto-aof-rewrite-min-size 32mb
+    logging: *default-logging
     volumes:
       - caipiao_redis_data:/data
     healthcheck:
@@ -52,6 +63,7 @@ services:
       # 非 guest 账号：RabbitMQ 的 guest 账号只允许本机回环连接，跨容器访问会被拒绝
       RABBITMQ_DEFAULT_USER: ${RABBITMQ_USERNAME:-caipiao}
       RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:-caipiao123}
+    logging: *default-logging
     # 仅容器网络内部可见，不向宿主机暴露端口（管理台也不对外）
     expose:
       - "5672"
@@ -93,6 +105,7 @@ services:
       LOTTERY_SYNC_ENABLED: ${LOTTERY_SYNC_ENABLED:-true}
       LOTTERY_SYNC_CRON: ${LOTTERY_SYNC_CRON:-0 0 22 * * ?}
       TZ: Asia/Shanghai
+    logging: *default-logging
     # 仅容器网络内部可见，由前端反向代理 /api/* 访问
     expose:
       - "3401"
@@ -126,6 +139,7 @@ services:
     environment:
       BACKEND_INTERNAL_URL: http://backend:3401
       TZ: Asia/Shanghai
+    logging: *default-logging
     # 唯一对外暴露的端口：前端面板
     ports:
       - "${WEB_PORT:-3400}:3400"

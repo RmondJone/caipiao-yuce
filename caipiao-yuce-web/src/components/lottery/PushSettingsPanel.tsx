@@ -129,7 +129,7 @@ export function PushSettingsPanel({ types, onPredictionGenerated }: PushSettings
           onPredictionGenerated={onPredictionGenerated}
         />
         <p className="text-[11px] text-gray-500">
-          提示：每个规则按所选星期与时间自动触发（每分钟检查一次，Redis 去重）；执行时会按规则配置生成预测并推送到已配置 Webhook 的所选渠道，预测结果同时记入预测历史。
+          提示：每个规则按所选星期与时间自动触发（每分钟检查一次，Redis 去重）；执行时会按规则配置生成预测并推送到已配置 Webhook 的所选渠道，预测结果同时记入预测历史。开奖数据同步后会自动核验预测是否中奖，中奖将通过已配置 Webhook 的推送渠道发送中奖通知。
         </p>
       </div>
     );

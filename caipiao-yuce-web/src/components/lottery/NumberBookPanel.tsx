@@ -157,21 +157,51 @@ export function NumberBookPanel({ types }: NumberBookPanelProps) {
     );
   }
 
+  // 注释：渲染号码簿自动中奖核验状态
+  // 时间：2026/12/31 00:45
+  function renderWinStatus(item: UserNumberItem) {
+    if (!item.lastCheckedIssue) {
+      return null;
+    }
+    const won = Boolean(item.won);
+    return (
+      <div className={`text-xs px-3 py-2 rounded-lg border ${won ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300' : 'bg-[#10141c] border-[#242b39] text-gray-400'}`}>
+        <span>
+          第 {item.lastCheckedIssue} 期：{won ? `中得 ${item.prizeLevel || '奖项'}` : '未中奖'}
+        </span>
+        {item.winCheckedTime && (
+          <span className="ml-2 text-gray-500">核验于 {item.winCheckedTime}</span>
+        )}
+      </div>
+    );
+  }
+
   // 注释：渲染单条号码卡片
   // 时间：2026/12/30 10:00
   function renderItemCard(item: UserNumberItem) {
     const checkResult = checkResults[item.id];
     return (
-      <div key={item.id} className="rounded-2xl bg-[#161a22] border border-[#2a3140] p-3 sm:p-4 space-y-3">
+      <div
+        key={item.id}
+        className={`rounded-2xl bg-[#161a22] border p-3 sm:p-4 space-y-3 ${
+          item.won ? 'border-emerald-500/40' : 'border-[#2a3140]'
+        }`}
+      >
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <span className="px-2 py-0.5 rounded bg-rose-500/15 text-rose-300 font-medium">{item.lotteryTypeName}</span>
             {item.issue && <span className="text-gray-400 font-mono">第 {item.issue} 期</span>}
             {item.note && <span className="text-gray-500">备注：{item.note}</span>}
+            {item.won && (
+              <span className="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 font-medium">
+                🎉 中奖 · {item.prizeLevel || '已中奖'}
+              </span>
+            )}
           </div>
           <span className="text-gray-600">{item.createTime || ''}</span>
         </div>
         {renderBalls(item)}
+        {renderWinStatus(item)}
         {checkResult && (
           <div className={`text-xs px-3 py-2 rounded-lg border ${checkResult.won ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300' : 'bg-[#10141c] border-[#242b39] text-gray-400'}`}>
             {checkResult.lotteryTypeName} 第 {checkResult.issue} 期：{checkResult.won ? `中得 ${checkResult.prizeLevel}` : '未中奖'}（命中 {checkResult.matchedFrontCount}+{checkResult.matchedBackCount}）

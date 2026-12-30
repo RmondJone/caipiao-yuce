@@ -70,4 +70,22 @@ public class PredictionRecord implements Serializable {
 
     @Schema(description = "创建时间")
     private LocalDateTime createTime;
+
+    @Schema(description = "是否已完成中奖核验: 0-否, 1-是")
+    private Integer winChecked;
+
+    @Schema(description = "是否中奖: 0-否, 1-是")
+    private Integer won;
+
+    @Schema(description = "中奖奖级 (未中奖为空)")
+    private String prizeLevel;
+
+    @Schema(description = "中奖通知状态: 0-待通知/通知失败, 1-已通知, 2-无需通知")
+    private Integer winNotified;
+
+    @Schema(description = "中奖通知结果摘要")
+    private String winNotifyResult;
+
+    @Schema(description = "中奖核验时间")
+    private LocalDateTime winCheckedTime;
 }

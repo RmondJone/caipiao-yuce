@@ -38,4 +38,16 @@ public class UserNumberResponseDto {
 
     @Schema(description = "创建时间")
     private String createTime;
+
+    @Schema(description = "最近一次中奖核验的开奖期号")
+    private String lastCheckedIssue;
+
+    @Schema(description = "最近一次核验是否中奖")
+    private Boolean won;
+
+    @Schema(description = "最近一次核验中奖奖级", example = "三等奖")
+    private String prizeLevel;
+
+    @Schema(description = "中奖核验时间")
+    private String winCheckedTime;
 }

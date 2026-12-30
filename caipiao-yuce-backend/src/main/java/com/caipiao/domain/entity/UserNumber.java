@@ -43,4 +43,22 @@ public class UserNumber implements Serializable {
 
     @Schema(description = "更新时间")
     private LocalDateTime updateTime;
+
+    @Schema(description = "最近一次中奖核验的开奖期号")
+    private String lastCheckedIssue;
+
+    @Schema(description = "最近一次核验是否中奖: 0-否, 1-是")
+    private Integer won;
+
+    @Schema(description = "最近一次核验中奖奖级 (未中奖为空)")
+    private String prizeLevel;
+
+    @Schema(description = "中奖通知状态: 0-待通知/通知失败, 1-已通知, 2-无需通知")
+    private Integer winNotified;
+
+    @Schema(description = "中奖通知结果摘要")
+    private String winNotifyResult;
+
+    @Schema(description = "中奖核验时间")
+    private LocalDateTime winCheckedTime;
 }

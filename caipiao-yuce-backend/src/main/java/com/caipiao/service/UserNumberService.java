@@ -89,6 +89,11 @@ public class UserNumberService {
                 .backNumbers(lotteryRuleService.fromCsv(entity.getBackNumbers()))
                 .note(entity.getNote())
                 .createTime(entity.getCreateTime() != null ? entity.getCreateTime().format(DATE_TIME_FORMATTER) : null)
+                .lastCheckedIssue(entity.getLastCheckedIssue())
+                .won(entity.getWon() != null && entity.getWon() == 1)
+                .prizeLevel(entity.getPrizeLevel())
+                .winCheckedTime(entity.getWinCheckedTime() != null
+                        ? entity.getWinCheckedTime().format(DATE_TIME_FORMATTER) : null)
                 .build();
     }
 }

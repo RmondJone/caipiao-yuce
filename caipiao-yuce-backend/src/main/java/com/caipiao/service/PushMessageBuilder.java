@@ -3,6 +3,8 @@ package com.caipiao.service;
 import com.caipiao.domain.dto.prediction.NumberCombinationDto;
 import com.caipiao.domain.dto.prediction.PredictionCandidateDto;
 import com.caipiao.domain.dto.push.PushLotteryResultDto;
+import com.caipiao.domain.dto.push.PushWinNumberDto;
+import com.caipiao.domain.dto.push.PushWinRecordDto;
 import com.caipiao.lottery.LotteryType;
 import org.springframework.stereotype.Component;
 
@@ -44,6 +46,144 @@ public class PushMessageBuilder {
         builder.append("---\n\n");
         builder.append(DISCLAIMER);
         return builder.toString();
+    }
+
+    // 注释：构建预测中奖通知标题
+    // 时间：2026/12/30 23:45
+    public String buildWinTitle(String lotteryTypeName, String issue) {
+        return "彩预测 · 中奖通知（" + lotteryTypeName + " 第 " + issue + " 期）";
+    }
+
+    // 注释：构建预测中奖通知 Markdown 内容
+    // 时间：2026/12/30 23:45
+    public String buildWinMarkdown(List<PushWinRecordDto> records, String channel) {
+        StringBuilder builder = new StringBuilder();
+        builder.append("**🎉 恭喜！您关注的预测中奖啦**\n\n");
+        String currentKey = null;
+        for (PushWinRecordDto item : records) {
+            String issue = safeText(item.getIssue(), "未知期号");
+            String typeName = safeText(item.getLotteryTypeName(),
+                    safeText(item.getLotteryType(), "未知彩种"));
+            String groupKey = item.getLotteryType() + ":" + issue;
+            if (!groupKey.equals(currentKey)) {
+                currentKey = groupKey;
+                appendWinGroupHeader(builder, item, typeName, issue, channel);
+            }
+            appendWinRecordLine(builder, item, channel);
+        }
+        builder.append("---\n\n");
+        builder.append(DISCLAIMER);
+        return builder.toString();
+    }
+
+    // 注释：渲染中奖通知中的彩种与开奖号码分组头
+    // 时间：2026/12/30 23:45
+    private void appendWinGroupHeader(
+            StringBuilder builder,
+            PushWinRecordDto item,
+            String typeName,
+            String issue,
+            String channel
+    ) {
+        builder.append("**🔴 ").append(typeName).append(" · 第 ").append(issue).append(" 期**\n\n");
+        if (item.getDrawDate() != null && !item.getDrawDate().isBlank()) {
+            builder.append("开奖日期：").append(item.getDrawDate()).append("\n\n");
+        }
+        LotteryType type = resolveType(item.getLotteryType());
+        String frontLabel = type != null ? type.getFrontLabel() : "前区";
+        String backLabel = type != null ? type.getBackLabel() : "后区";
+        builder.append("**本期开奖号码**\n");
+        appendNumberLine(builder, frontLabel, backLabel,
+                item.getDrawFrontNumbers(), item.getDrawBackNumbers(), channel);
+    }
+
+    // 注释：渲染单条中奖预测记录
+    // 时间：2026/12/30 23:45
+    private void appendWinRecordLine(StringBuilder builder, PushWinRecordDto item, String channel) {
+        LotteryType type = resolveType(item.getLotteryType());
+        String frontLabel = type != null ? type.getFrontLabel() : "前区";
+        String backLabel = type != null ? type.getBackLabel() : "后区";
+        builder.append("**预测中奖 · ").append(safeText(item.getPrizeLevel(), "中奖"))
+                .append("**\n");
+        builder.append("推荐号码：")
+                .append(formatColoredNumbers(item.getFrontNumbers(), false, channel))
+                .append("  ｜  ")
+                .append(formatColoredNumbers(item.getBackNumbers(), true, channel))
+                .append("\n\n");
+        builder.append("命中：").append(frontLabel).append(" ")
+                .append(item.getMatchedFrontCount() == null ? 0 : item.getMatchedFrontCount())
+                .append(" 个、").append(backLabel).append(" ")
+                .append(item.getMatchedBackCount() == null ? 0 : item.getMatchedBackCount())
+                .append(" 个");
+        if (item.getPrizeRule() != null && !item.getPrizeRule().isBlank()) {
+            builder.append("（").append(item.getPrizeRule()).append("）");
+        }
+        builder.append("\n\n");
+    }
+
+    // 注释：构建号码簿中奖通知标题
+    // 时间：2026/12/31 00:30
+    public String buildNumberWinTitle(String lotteryTypeName, String issue) {
+        return "彩预测 · 号码簿中奖通知（" + lotteryTypeName + " 第 " + issue + " 期）";
+    }
+
+    // 注释：构建号码簿中奖通知 Markdown 内容
+    // 时间：2026/12/31 00:30
+    public String buildNumberWinMarkdown(List<PushWinNumberDto> records, String channel) {
+        StringBuilder builder = new StringBuilder();
+        builder.append("**🎉 恭喜！您的号码簿号码中奖啦**\n\n");
+        String currentKey = null;
+        for (PushWinNumberDto item : records) {
+            String issue = safeText(item.getIssue(), "未知期号");
+            String typeName = safeText(item.getLotteryTypeName(),
+                    safeText(item.getLotteryType(), "未知彩种"));
+            String groupKey = item.getLotteryType() + ":" + issue;
+            if (!groupKey.equals(currentKey)) {
+                currentKey = groupKey;
+                builder.append("**🔴 ").append(typeName).append(" · 第 ").append(issue).append(" 期**\n\n");
+                if (item.getDrawDate() != null && !item.getDrawDate().isBlank()) {
+                    builder.append("开奖日期：").append(item.getDrawDate()).append("\n\n");
+                }
+                LotteryType type = resolveType(item.getLotteryType());
+                String frontLabel = type != null ? type.getFrontLabel() : "前区";
+                String backLabel = type != null ? type.getBackLabel() : "后区";
+                builder.append("**本期开奖号码**\n");
+                appendNumberLine(builder, frontLabel, backLabel,
+                        item.getDrawFrontNumbers(), item.getDrawBackNumbers(), channel);
+            }
+            appendWinNumberLine(builder, item, channel);
+        }
+        builder.append("---\n\n");
+        builder.append(DISCLAIMER);
+        return builder.toString();
+    }
+
+    // 注释：渲染单条号码簿中奖记录
+    // 时间：2026/12/31 00:30
+    private void appendWinNumberLine(StringBuilder builder, PushWinNumberDto item, String channel) {
+        LotteryType type = resolveType(item.getLotteryType());
+        String frontLabel = type != null ? type.getFrontLabel() : "前区";
+        String backLabel = type != null ? type.getBackLabel() : "后区";
+        builder.append("**号码簿中奖 · ").append(safeText(item.getPrizeLevel(), "中奖"))
+                .append("**");
+        if (item.getNote() != null && !item.getNote().isBlank()) {
+            builder.append("（").append(item.getNote()).append("）");
+        }
+        builder.append("\n");
+        builder.append("号码：")
+                .append(formatColoredNumbers(item.getFrontNumbers(), false, channel))
+                .append("  ｜  ")
+                .append(formatColoredNumbers(item.getBackNumbers(), true, channel))
+                .append("\n\n");
+        builder.append("命中：").append(frontLabel).append(" ")
+                .append(item.getMatchedFrontCount() == null ? 0 : item.getMatchedFrontCount())
+                .append(" 个、").append(backLabel).append(" ")
+                .append(item.getMatchedBackCount() == null ? 0 : item.getMatchedBackCount())
+                .append(" 个");
+        if (item.getPrizeRule() != null && !item.getPrizeRule().isBlank()) {
+            builder.append("（").append(item.getPrizeRule()).append("）");
+        }
+        builder.append("\n\n");
     }
 
     public String buildTestTitle() {

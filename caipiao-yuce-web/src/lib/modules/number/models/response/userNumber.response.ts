@@ -7,4 +7,8 @@ export interface UserNumberItem {
   backNumbers: number[];
   note?: string | null;
   createTime?: string | null;
+  lastCheckedIssue?: string | null;
+  won?: boolean;
+  prizeLevel?: string | null;
+  winCheckedTime?: string | null;
 }
