@@ -1,3 +1,6 @@
+# 显式指定 Compose 项目名，避免与其他项目的 deploy 目录重名导致容器/镜像互相覆盖
+name: caipiao-yuce
+
 services:
   mysql:
     image: mysql:8.0
@@ -65,6 +68,8 @@ services:
       - caipiao-net
 
   backend:
+    # 显式镜像名，避免与同服务器其他项目的默认 deploy-backend 镜像互相覆盖
+    image: caipiao-backend:latest
     build:
       context: ../caipiao-yuce-backend
       dockerfile: Dockerfile
@@ -109,6 +114,8 @@ services:
       - caipiao-net
 
   web:
+    # 显式镜像名，避免与同服务器其他项目的默认 deploy-web 镜像互相覆盖
+    image: caipiao-web:latest
     build:
       context: ../caipiao-yuce-web
       dockerfile: Dockerfile
@@ -130,10 +137,15 @@ services:
       - caipiao-net
 
 volumes:
+  # 显式指定数据卷名，保持与原默认项目名(deploy)下的数据卷一致，切换项目名后不丢数据
   caipiao_mysql_data:
+    name: deploy_caipiao_mysql_data
   caipiao_redis_data:
+    name: deploy_caipiao_redis_data
   caipiao_rabbitmq_data:
+    name: deploy_caipiao_rabbitmq_data
 
 networks:
   caipiao-net:
+    name: caipiao-net
     driver: bridge
