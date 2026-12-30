@@ -42,8 +42,10 @@ export function PredictionPanel({ types }: PredictionPanelProps) {
 
   // 注释：加载当前彩种的预测历史
   // 时间：2026/12/30 10:00
-  async function loadHistory(typeCode: string, pageNo: number) {
-    setHistoryLoading(true);
+  async function loadHistory(typeCode: string, pageNo: number, silent = false) {
+    if (!silent) {
+      setHistoryLoading(true);
+    }
     try {
       const res = await NetWorkController.getPredictionHistory({
         lotteryType: typeCode,
@@ -55,9 +57,13 @@ export function PredictionPanel({ types }: PredictionPanelProps) {
         setHistoryTotalPages(Math.max(1, res.data.pages || 1));
       }
     } catch (err) {
-      showToast(err instanceof Error ? err.message : '加载预测历史失败', 'error');
+      if (!silent) {
+        showToast(err instanceof Error ? err.message : '加载预测历史失败', 'error');
+      }
     } finally {
-      setHistoryLoading(false);
+      if (!silent) {
+        setHistoryLoading(false);
+      }
     }
   }
 
@@ -66,6 +72,43 @@ export function PredictionPanel({ types }: PredictionPanelProps) {
     setExpandedId(null);
     setClearConfirm(false);
     loadHistory(selectedType, historyPage);
+  }, [selectedType, historyPage]);
+
+  // 注释：定时推送或立即执行生成预测后刷新预测历史
+  // 时间：2026/12/30 23:40
+  async function handlePushPredictionGenerated() {
+    setHistoryPage(1);
+    await loadHistory(selectedType, 1, true);
+  }
+
+  // 注释：窗口重新聚焦或页面重新可见时静默刷新预测历史（覆盖后台定时推送）
+  // 时间：2026/12/30 23:40
+  useEffect(function refreshHistoryOnFocus() {
+    function handleWindowFocus() {
+      loadHistory(selectedType, historyPage, true);
+    }
+    function handleVisibilityChange() {
+      if (document.visibilityState === 'visible') {
+        loadHistory(selectedType, historyPage, true);
+      }
+    }
+    window.addEventListener('focus', handleWindowFocus);
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    return function cleanupListeners() {
+      window.removeEventListener('focus', handleWindowFocus);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+    };
+  }, [selectedType, historyPage]);
+
+  // 注释：定时推送可能在后台生成新记录，每分钟静默刷新一次预测历史
+  // 时间：2026/12/30 23:45
+  useEffect(function pollHistoryPeriodically() {
+    const timer = window.setInterval(function refreshHistory() {
+      loadHistory(selectedType, historyPage, true);
+    }, 60000);
+    return function cleanupTimer() {
+      window.clearInterval(timer);
+    };
   }, [selectedType, historyPage]);
 
   // 注释：请求生成下期预测
@@ -586,7 +629,7 @@ export function PredictionPanel({ types }: PredictionPanelProps) {
   return (
     <div className="space-y-5">
       {renderToolbar()}
-      <PushSettingsPanel types={types} />
+      <PushSettingsPanel types={types} onPredictionGenerated={handlePushPredictionGenerated} />
       {renderResult()}
       {renderHistory()}
     </div>

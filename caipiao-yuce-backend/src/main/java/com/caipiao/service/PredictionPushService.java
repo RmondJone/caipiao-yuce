@@ -118,22 +118,24 @@ public class PredictionPushService {
                 .build();
     }
 
-    public PushTestResultDto sendTest(String channelCode) {
+    public PushTestResultDto sendTest(String channelCode, String inputWebhook, String inputSecret) {
         String channel = channelCode == null ? "" : channelCode.trim().toUpperCase();
         if (!PushConfigService.CHANNEL_DINGTALK.equals(channel) && !PushConfigService.CHANNEL_FEISHU.equals(channel)) {
             throw new BusinessException(ResultCode.BAD_REQUEST.getCode(), "不支持的推送渠道，仅支持 DINGTALK / FEISHU");
         }
         String displayName = pushConfigService.getChannelDisplayName(channel);
-        String webhook = pushConfigService.getChannelWebhook(channel);
+        String webhook = inputWebhook != null && !inputWebhook.isBlank()
+                ? inputWebhook.trim() : pushConfigService.getChannelWebhook(channel);
         if (webhook == null || webhook.isBlank()) {
             throw new BusinessException(ResultCode.BAD_REQUEST.getCode(),
-                    "尚未配置" + displayName + " Webhook 地址，请先保存渠道配置");
+                    "尚未配置" + displayName + " Webhook 地址，请填写后再测试");
         }
-        String secret = pushConfigService.getChannelSecret(channel);
+        String secret = inputSecret != null && !inputSecret.isBlank()
+                ? inputSecret.trim() : pushConfigService.getChannelSecret(channel);
         LocalDateTime now = LocalDateTime.now();
         String title = pushMessageBuilder.buildTestTitle();
         String markdown = pushMessageBuilder.buildTestMarkdown(displayName, now);
-        PushChannelResultDto result = sendToChannel(channel, title, markdown);
+        PushChannelResultDto result = sendToChannel(webhook, secret, channel, title, markdown);
         return PushTestResultDto.builder()
                 .success(result.getSuccess())
                 .channel(channel)
@@ -187,6 +189,10 @@ public class PredictionPushService {
     private PushChannelResultDto sendToChannel(String channel, String title, String markdown) {
         String webhook = pushConfigService.getChannelWebhook(channel);
         String secret = pushConfigService.getChannelSecret(channel);
+        return sendToChannel(webhook, secret, channel, title, markdown);
+    }
+
+    private PushChannelResultDto sendToChannel(String webhook, String secret, String channel, String title, String markdown) {
         if (PushConfigService.CHANNEL_DINGTALK.equals(channel)) {
             return pushSenderService.sendDingTalk(webhook, secret, title, markdown);
         }

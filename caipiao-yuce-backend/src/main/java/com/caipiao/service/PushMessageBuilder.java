@@ -26,10 +26,15 @@ public class PushMessageBuilder {
 
     public String buildDailyMarkdown(List<PushLotteryResultDto> results, LocalDateTime now) {
         StringBuilder builder = new StringBuilder();
-        builder.append("**🎯 彩预测 · 每日号码推荐**\n\n");
+        builder.append("**🎯 彩预测 · 今日推荐号码**\n\n");
         builder.append("日期：").append(now.format(DATE_FORMATTER)).append("\n\n");
         for (PushLotteryResultDto item : results) {
-            appendLotterySection(builder, item);
+            appendOverview(builder, item);
+        }
+        builder.append("---\n\n");
+        builder.append("**📊 分析详情（仅供参考）**\n\n");
+        for (PushLotteryResultDto item : results) {
+            appendDetails(builder, item);
         }
         builder.append("---\n\n");
         builder.append(DISCLAIMER);
@@ -46,24 +51,43 @@ public class PushMessageBuilder {
                 + "如果您看到这条消息，说明彩预测系统的" + channelDisplayName + "推送配置已生效。";
     }
 
-    private void appendLotterySection(StringBuilder builder, PushLotteryResultDto item) {
+    // 注释：渲染置顶的重点推荐号码
+    // 时间：2026/12/30 23:30
+    private void appendOverview(StringBuilder builder, PushLotteryResultDto item) {
         String typeName = item.getLotteryTypeName() == null ? item.getLotteryType() : item.getLotteryTypeName();
         String issue = item.getTargetIssue() == null || item.getTargetIssue().isBlank() ? "下期" : item.getTargetIssue();
-        builder.append("**").append(typeName).append(" · 第 ").append(issue).append(" 期**\n\n");
+        builder.append("**🔴 ").append(typeName).append(" · 第 ").append(issue).append(" 期**\n\n");
         if (!Boolean.TRUE.equals(item.getSuccess())) {
-            builder.append("本次预测生成失败：").append(safeText(item.getErrorMessage(), "未知原因")).append("\n\n");
+            builder.append("**预测生成失败**：").append(safeText(item.getErrorMessage(), "未知原因")).append("\n\n");
             return;
         }
         LotteryType type = resolveType(item.getLotteryType());
         String frontLabel = type != null ? type.getFrontLabel() : "前区";
         String backLabel = type != null ? type.getBackLabel() : "后区";
-        builder.append("综合推荐：")
-                .append(frontLabel).append(" ")
+        builder.append("**🎯 推荐号码**\n\n");
+        builder.append("**").append(frontLabel).append("：")
                 .append(formatNumbers(item.getFrontNumbers()))
-                .append(" ｜ ")
-                .append(backLabel).append(" ")
+                .append("  ｜  ")
+                .append(backLabel).append("：")
                 .append(formatNumbers(item.getBackNumbers()))
-                .append("\n\n");
+                .append("**\n\n");
+        if (Boolean.TRUE.equals(item.getLlmUsed()) && item.getLlmConfidence() != null) {
+            builder.append("大模型置信度：").append(item.getLlmConfidence()).append("%\n\n");
+        }
+    }
+
+    // 注释：渲染靠后显示的详细分析内容
+    // 时间：2026/12/30 23:30
+    private void appendDetails(StringBuilder builder, PushLotteryResultDto item) {
+        if (!Boolean.TRUE.equals(item.getSuccess())) {
+            return;
+        }
+        String typeName = item.getLotteryTypeName() == null ? item.getLotteryType() : item.getLotteryTypeName();
+        String issue = item.getTargetIssue() == null || item.getTargetIssue().isBlank() ? "下期" : item.getTargetIssue();
+        builder.append("**").append(typeName).append(" · 第 ").append(issue).append(" 期**\n\n");
+        LotteryType type = resolveType(item.getLotteryType());
+        String frontLabel = type != null ? type.getFrontLabel() : "前区";
+        String backLabel = type != null ? type.getBackLabel() : "后区";
         if (item.getLocalEngineDesc() != null && !item.getLocalEngineDesc().isBlank()) {
             builder.append("本地引擎：").append(item.getLocalEngineDesc()).append("\n\n");
         }

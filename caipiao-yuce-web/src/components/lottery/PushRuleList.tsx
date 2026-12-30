@@ -7,11 +7,13 @@ import { useToast } from '@/components/common/ToastProvider';
 import { Switch } from '@/components/common/Switch';
 import type { LotteryTypeMeta } from '@/lib/modules/lottery/models/response/lotteryType.response';
 import type { PushRuleItem } from '@/lib/modules/push/models/response/pushConfig.response';
+import { TimeWheelPicker } from './TimeWheelPicker';
 
 interface PushRuleListProps {
   types: LotteryTypeMeta[];
   rules: PushRuleItem[];
   onChanged: () => Promise<void> | void;
+  onPredictionGenerated?: () => Promise<void> | void;
 }
 
 interface RuleFormState {
@@ -56,7 +58,7 @@ const EMPTY_RULE_FORM: RuleFormState = {
 
 // 注释：定时预测推送规则列表与编辑组件
 // 时间：2026/12/30 22:00
-export function PushRuleList({ types, rules, onChanged }: PushRuleListProps) {
+export function PushRuleList({ types, rules, onChanged, onPredictionGenerated }: PushRuleListProps) {
   const { showToast } = useToast();
   const [editorOpen, setEditorOpen] = useState<boolean>(false);
   const [form, setForm] = useState<RuleFormState>(EMPTY_RULE_FORM);
@@ -256,6 +258,9 @@ export function PushRuleList({ types, rules, onChanged }: PushRuleListProps) {
       if (res?.code === 200 && res.data) {
         showToast(res.data.message || (res.data.success ? '执行成功' : '执行失败'), res.data.success ? 'success' : 'error');
         await onChanged();
+        if (onPredictionGenerated) {
+          await onPredictionGenerated();
+        }
       } else {
         showToast(res?.message || '执行预测推送失败', 'error');
       }
@@ -287,13 +292,11 @@ export function PushRuleList({ types, rules, onChanged }: PushRuleListProps) {
           </div>
           <div>
             <label className="block text-[11px] text-gray-500 mb-1">推送时间 (Asia/Shanghai)</label>
-            <input
-              type="time"
+            <TimeWheelPicker
               value={form.pushTime}
-              onChange={function handleTimeChange(e) {
-                setForm({ ...form, pushTime: e.target.value });
+              onChange={function handleTimeChange(nextTime) {
+                setForm({ ...form, pushTime: nextTime });
               }}
-              className="w-full bg-[#0f131b] border border-[#2a3140] focus:border-rose-500 rounded-lg px-3 py-2 text-sm text-white focus:outline-none"
             />
           </div>
         </div>

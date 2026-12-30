@@ -63,12 +63,16 @@ export function PushChannelSettings({ channels, onSaved }: PushChannelSettingsPr
     }
   }
 
-  // 注释：发送指定渠道测试消息
-  // 时间：2026/12/30 22:00
-  async function handleTest(channel: 'DINGTALK' | 'FEISHU') {
+  // 注释：发送指定渠道测试消息 (直接使用当前输入值，无需先保存)
+  // 时间：2026/12/30 22:30
+  async function handleTest(channel: 'DINGTALK' | 'FEISHU', input: ChannelInput) {
     setTestingChannel(channel);
     try {
-      const res = await NetWorkController.testPush({ channel });
+      const res = await NetWorkController.testPush({
+        channel,
+        webhook: input.webhook.trim() || undefined,
+        secret: input.secret.trim() || undefined,
+      });
       if (res?.code === 200 && res.data?.success) {
         showToast(res.data.message || '测试消息发送成功', 'success');
       } else {
@@ -141,6 +145,7 @@ export function PushChannelSettings({ channels, onSaved }: PushChannelSettingsPr
   ) {
     const channelCode = channelKey === 'dingtalk' ? 'DINGTALK' : 'FEISHU';
     const info = findChannel(channelCode);
+    const canTest = input.webhook.trim() !== '' || Boolean(info?.webhookConfigured);
     return (
       <div className="rounded-xl bg-[#10141c] border border-[#242b39] p-3.5 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -155,9 +160,9 @@ export function PushChannelSettings({ channels, onSaved }: PushChannelSettingsPr
           </span>
           <button
             type="button"
-            disabled={testingChannel !== '' || !info?.webhookConfigured}
+            disabled={testingChannel !== '' || !canTest}
             onClick={function handleTestClick() {
-              handleTest(channelCode);
+              handleTest(channelCode, input);
             }}
             className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] bg-[#0f131b] border border-[#2a3140] text-gray-300 hover:border-sky-500/60 hover:text-sky-300 disabled:opacity-40 active:scale-[0.98]"
           >
@@ -191,6 +196,7 @@ export function PushChannelSettings({ channels, onSaved }: PushChannelSettingsPr
           {renderChannelCard('dingtalk', '钉钉机器人', 'https://oapi.dingtalk.com/robot/send?access_token=xxx', dingtalk)}
           {renderChannelCard('feishu', '飞书机器人', 'https://open.feishu.cn/open-apis/bot/v2/hook/xxx', feishu)}
         </div>
+        <p className="text-[11px] text-gray-500">测试推送会直接使用当前输入框中的 Webhook 与密钥（留空则使用已保存的配置），无需先保存渠道配置。</p>
       </div>
     );
   }

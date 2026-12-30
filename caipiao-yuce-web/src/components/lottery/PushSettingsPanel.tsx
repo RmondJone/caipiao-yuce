@@ -11,11 +11,12 @@ import { PushRuleList } from './PushRuleList';
 
 interface PushSettingsPanelProps {
   types: LotteryTypeMeta[];
+  onPredictionGenerated?: () => Promise<void> | void;
 }
 
 // 注释：定时预测推送配置面板容器 (渠道配置 + 多条推送规则)
 // 时间：2026/12/30 22:00
-export function PushSettingsPanel({ types }: PushSettingsPanelProps) {
+export function PushSettingsPanel({ types, onPredictionGenerated }: PushSettingsPanelProps) {
   const { showToast } = useToast();
   const [expanded, setExpanded] = useState<boolean>(false);
   const [loading, setLoading] = useState<boolean>(true);
@@ -121,7 +122,12 @@ export function PushSettingsPanel({ types }: PushSettingsPanelProps) {
       <div className="px-4 pb-4 pt-4 space-y-5 border-t border-[#242b39]">
         <PushChannelSettings channels={config.channels || []} onSaved={handleChanged} />
         <div className="border-t border-[#242b39]" />
-        <PushRuleList types={types} rules={config.rules || []} onChanged={handleChanged} />
+        <PushRuleList
+          types={types}
+          rules={config.rules || []}
+          onChanged={handleChanged}
+          onPredictionGenerated={onPredictionGenerated}
+        />
         <p className="text-[11px] text-gray-500">
           提示：每个规则按所选星期与时间自动触发（每分钟检查一次，Redis 去重）；执行时会按规则配置生成预测并推送到已配置 Webhook 的所选渠道，预测结果同时记入预测历史。
         </p>

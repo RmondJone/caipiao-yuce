@@ -59,10 +59,10 @@ public class AppPushController {
         return Result.success();
     }
 
-    @Operation(summary = "发送推送测试消息")
+    @Operation(summary = "发送推送测试消息 (可直接使用入参中的 Webhook/密钥测试，无需先保存)")
     @PostMapping("/test")
     public Result<PushTestResultDto> testPush(@Valid @RequestBody PushTestParamDto param) {
-        return Result.success(predictionPushService.sendTest(param.getChannel()));
+        return Result.success(predictionPushService.sendTest(param.getChannel(), param.getWebhook(), param.getSecret()));
     }
 
     @Operation(summary = "立即执行指定规则：生成预测并推送到已配置渠道")
