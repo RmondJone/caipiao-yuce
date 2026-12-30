@@ -9,7 +9,7 @@ import type { LotteryTypeMeta } from '@/lib/modules/lottery/models/response/lott
 import type { PredictGenerateResponse } from '@/lib/modules/prediction/models/response/predictGenerate.response';
 import type { PredictionRecordItem } from '@/lib/modules/prediction/models/response/predictionHistory.response';
 import { NumberBall, resolveBallTone } from './NumberBall';
-import { PredictionHistoryDetail } from './PredictionHistoryDetail';
+import { PredictionHistoryModal } from './PredictionHistoryModal';
 import { PushSettingsPanel } from './PushSettingsPanel';
 
 interface PredictionPanelProps {
@@ -33,8 +33,7 @@ export function PredictionPanel({ types }: PredictionPanelProps) {
   const [historyPage, setHistoryPage] = useState<number>(1);
   const [historyTotalPages, setHistoryTotalPages] = useState<number>(1);
   const [historyLoading, setHistoryLoading] = useState<boolean>(false);
-  const [expandedId, setExpandedId] = useState<number | null>(null);
-  const [detailCache, setDetailCache] = useState<Record<number, PredictionRecordItem>>({});
+  const [detailItem, setDetailItem] = useState<PredictionRecordItem | null>(null);
   const [clearConfirm, setClearConfirm] = useState<boolean>(false);
   const [clearing, setClearing] = useState<boolean>(false);
 
@@ -71,7 +70,7 @@ export function PredictionPanel({ types }: PredictionPanelProps) {
 
   useEffect(function loadHistoryOnTypeChange() {
     setResult(null);
-    setExpandedId(null);
+    setDetailItem(null);
     setClearConfirm(false);
     loadHistory(selectedType, historyPage);
   }, [selectedType, historyPage]);
@@ -152,7 +151,7 @@ export function PredictionPanel({ types }: PredictionPanelProps) {
         setHistoryPage(1);
         setHistoryList([]);
         setHistoryTotalPages(1);
-        setExpandedId(null);
+        setDetailItem(null);
         await loadHistory(selectedType, 1);
       } else {
         showToast(res?.message || '清空预测历史失败', 'error');
@@ -530,20 +529,15 @@ export function PredictionPanel({ types }: PredictionPanelProps) {
     );
   }
 
-  // 注释：切换历史记录展开状态，并在首次展开时加载包含完整 LLM 提示词的详情
-  // 时间：2026/12/30 18:10
-  async function handleToggleExpand(item: PredictionRecordItem) {
-    const willExpand = expandedId !== item.id;
-    setExpandedId(willExpand ? item.id : null);
-    if (!willExpand || detailCache[item.id]) {
-      return;
-    }
+  // 注释：点击历史记录打开详情弹窗，并异步加载包含完整 LLM 提示词的详情
+  // 时间：2026/12/30 18:30
+  async function handleOpenDetail(item: PredictionRecordItem) {
+    setDetailItem(item);
     try {
       const res = await NetWorkController.getPredictionDetail({ id: item.id });
       if (res?.code === 200 && res.data) {
-        const detail = res.data;
-        setDetailCache(function updateCache(prev) {
-          return { ...prev, [item.id]: detail };
+        setDetailItem(function updateDetail(current) {
+          return current && current.id === item.id ? res.data as PredictionRecordItem : current;
         });
       }
     } catch {
@@ -602,15 +596,13 @@ export function PredictionPanel({ types }: PredictionPanelProps) {
   // 注释：渲染单条预测历史记录
   // 时间：2026/12/30 18:00
   function renderHistoryItem(item: PredictionRecordItem) {
-    const expanded = expandedId === item.id;
     return (
-      <div key={item.id} className={expanded ? 'bg-[#141922]' : ''}>
+      <div key={item.id}>
         <button
           type="button"
           onClick={function handleClick() {
-            handleToggleExpand(item);
+            handleOpenDetail(item);
           }}
-          aria-expanded={expanded}
           className="w-full text-left px-4 py-3 space-y-2 hover:bg-[#141922] transition-colors"
         >
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
@@ -653,11 +645,10 @@ export function PredictionPanel({ types }: PredictionPanelProps) {
           {item.drawn && item.won && item.prizeRule && <p className="text-[11px] text-emerald-300/80">{item.prizeRule}</p>}
           {renderHistoryLlmReply(item)}
           <div className="flex items-center justify-end gap-1 text-[11px] text-gray-500 pt-0.5">
-            {expanded ? '收起详情' : '点击查看当时预测结果与候选命中详情'}
-            <ChevronDown className={`w-3.5 h-3.5 transition-transform ${expanded ? 'rotate-180' : ''}`} />
+            点击弹窗查看详情
+            <ChevronDown className="w-3.5 h-3.5" />
           </div>
         </button>
-        {expanded && <PredictionHistoryDetail item={detailCache[item.id] || item} />}
       </div>
     );
   }
@@ -760,6 +751,12 @@ export function PredictionPanel({ types }: PredictionPanelProps) {
       <PushSettingsPanel types={types} onPredictionGenerated={handlePushPredictionGenerated} />
       {renderResult()}
       {renderHistory()}
+      <PredictionHistoryModal
+        item={detailItem}
+        onClose={function handleCloseDetail() {
+          setDetailItem(null);
+        }}
+      />
     </div>
   );
 }
