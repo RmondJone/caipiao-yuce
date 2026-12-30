@@ -10,14 +10,32 @@ interface NumberPickerProps {
   backNumbers: number[];
   onChange: (frontNumbers: number[], backNumbers: number[]) => void;
   disabled?: boolean;
+  allowMultiple?: boolean;
+  onEnterMultiple?: (frontNumbers: number[], backNumbers: number[]) => void;
 }
 
 // 注释：双区号码选择器组件 (支持双色球/大乐透)
 // 时间：2026/12/30 10:00
 // 作者：郭翰林
-export function NumberPicker({ lotteryType, frontNumbers, backNumbers, onChange, disabled = false }: NumberPickerProps) {
+export function NumberPicker({
+  lotteryType,
+  frontNumbers,
+  backNumbers,
+  onChange,
+  disabled = false,
+  allowMultiple = false,
+  onEnterMultiple,
+}: NumberPickerProps) {
   const frontTone = resolveBallTone(lotteryType.code, 'front');
   const backTone = resolveBallTone(lotteryType.code, 'back');
+  const isMultiple = isMultipleSelection(frontNumbers, backNumbers);
+
+  // 注释：判断当前选择是否为复式号码
+  // 时间：2026/12/30 18:30
+  // 作者：郭翰林
+  function isMultipleSelection(front: number[], back: number[]): boolean {
+    return front.length > lotteryType.frontCount || back.length > lotteryType.backCount;
+  }
 
   // 注释：切换某个号码的选中状态
   // 时间：2026/12/30 10:00
@@ -26,13 +44,17 @@ export function NumberPicker({ lotteryType, frontNumbers, backNumbers, onChange,
     if (disabled) {
       return;
     }
+    let nextFront = frontNumbers;
+    let nextBack = backNumbers;
     if (area === 'front') {
-      const next = toggleNumber(frontNumbers, num, lotteryType.frontCount);
-      onChange(next, backNumbers);
-      return;
+      nextFront = toggleNumber(frontNumbers, num, lotteryType.frontCount);
+    } else {
+      nextBack = toggleNumber(backNumbers, num, lotteryType.backCount);
     }
-    const nextBack = toggleNumber(backNumbers, num, lotteryType.backCount);
-    onChange(frontNumbers, nextBack);
+    onChange(nextFront, nextBack);
+    if (onEnterMultiple && isMultipleSelection(nextFront, nextBack) && !isMultiple) {
+      onEnterMultiple(nextFront, nextBack);
+    }
   }
 
   // 注释：按数量上限切换号码
@@ -44,12 +66,22 @@ export function NumberPicker({ lotteryType, frontNumbers, backNumbers, onChange,
         return item !== num;
       });
     }
-    if (selected.length >= maxCount) {
+    if (!allowMultiple && selected.length >= maxCount) {
       return selected;
     }
     return [...selected, num].sort(function ascending(a, b) {
       return a - b;
     });
+  }
+
+  // 注释：格式化已选数量提示
+  // 时间：2026/12/30 18:30
+  // 作者：郭翰林
+  function formatSelectedCount(selected: number[], count: number): string {
+    if (!allowMultiple) {
+      return `已选 ${selected.length}/${count}`;
+    }
+    return `已选 ${selected.length}/${count}${selected.length > count ? ' 复式' : ''}`;
   }
 
   // 注释：渲染单个区域的号码网格
@@ -64,7 +96,7 @@ export function NumberPicker({ lotteryType, frontNumbers, backNumbers, onChange,
         <div className="flex items-center justify-between text-xs">
           <span className="font-medium text-gray-300">{label}</span>
           <span className="text-gray-500">
-            已选 {selected.length}/{count}
+            {formatSelectedCount(selected, count)}
           </span>
         </div>
         <div className="grid grid-cols-7 sm:grid-cols-9 md:grid-cols-12 gap-1.5 sm:gap-2">
@@ -95,8 +127,18 @@ export function NumberPicker({ lotteryType, frontNumbers, backNumbers, onChange,
 
   return (
     <div className="space-y-4">
+      {allowMultiple && (
+        <div className="text-[11px] text-gray-500">
+          支持复式投注：{lotteryType.frontLabel}可多选（至少 {lotteryType.frontCount} 个），{lotteryType.backLabel}可多选（至少 {lotteryType.backCount} 个）
+        </div>
+      )}
       {renderGrid('front', lotteryType.frontMax, frontNumbers, frontTone, lotteryType.frontLabel, lotteryType.frontCount)}
       {renderGrid('back', lotteryType.backMax, backNumbers, backTone, lotteryType.backLabel, lotteryType.backCount)}
+      {isMultiple && (
+        <div className="rounded-lg bg-amber-500/10 border border-amber-500/30 px-3 py-2 text-xs text-amber-200">
+          当前选择的是复式号码
+        </div>
+      )}
       <div className="flex items-center gap-2 text-xs text-gray-500">
         <span>已选号码：</span>
         {frontNumbers.length === 0 && backNumbers.length === 0 && <span>尚未选择</span>}

@@ -12,7 +12,7 @@ interface DrawHistoryPanelProps {
   types: LotteryTypeMeta[];
 }
 
-const PAGE_SIZE = 10;
+const PAGE_SIZE = 20;
 
 // 注释：格式化金额字段，兼容带千分位逗号的原始数据
 // 时间：2026/12/30 18:00

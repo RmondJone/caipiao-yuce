@@ -31,8 +31,8 @@ public class UserNumberService {
 
     public UserNumberResponseDto save(Long userId, SaveUserNumberParamDto param) {
         LotteryType type = LotteryType.fromCode(param.getLotteryType());
-        List<Integer> front = lotteryRuleService.validateAndNormalizeFront(type, param.getFrontNumbers());
-        List<Integer> back = lotteryRuleService.validateAndNormalizeBack(type, param.getBackNumbers());
+        List<Integer> front = lotteryRuleService.validateAndNormalizeFront(type, param.getFrontNumbers(), true);
+        List<Integer> back = lotteryRuleService.validateAndNormalizeBack(type, param.getBackNumbers(), true);
 
         UserNumber entity = new UserNumber();
         entity.setUserId(userId);

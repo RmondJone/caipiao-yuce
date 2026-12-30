@@ -81,8 +81,8 @@ export function PrizeCheckPanel({ types }: PrizeCheckPanelProps) {
   // 时间：2026/12/30 10:00
   // 作者：郭翰林
   async function handleCheck() {
-    if (frontNumbers.length !== currentType.frontCount || backNumbers.length !== currentType.backCount) {
-      showToast(`请完整选择 ${currentType.frontCount} 个${currentType.frontLabel}和 ${currentType.backCount} 个${currentType.backLabel}`, 'error');
+    if (frontNumbers.length < currentType.frontCount || backNumbers.length < currentType.backCount) {
+      showToast(`请至少选择 ${currentType.frontCount} 个${currentType.frontLabel}和 ${currentType.backCount} 个${currentType.backLabel}`, 'error');
       return;
     }
     await runCheck({
@@ -127,7 +127,7 @@ export function PrizeCheckPanel({ types }: PrizeCheckPanelProps) {
   // 时间：2026/12/30 10:00
   // 作者：郭翰林
   async function handleSaveToBook() {
-    if (frontNumbers.length !== currentType.frontCount || backNumbers.length !== currentType.backCount) {
+    if (frontNumbers.length < currentType.frontCount || backNumbers.length < currentType.backCount) {
       showToast('请先完整选择号码', 'error');
       return;
     }
@@ -335,6 +335,10 @@ export function PrizeCheckPanel({ types }: PrizeCheckPanelProps) {
           lotteryType={currentType}
           frontNumbers={frontNumbers}
           backNumbers={backNumbers}
+          allowMultiple
+          onEnterMultiple={function handleEnterMultiple() {
+            showToast('当前查询的是复式号码，将按复式投注核对中奖', 'info');
+          }}
           onChange={function handleChange(nextFront, nextBack) {
             setFrontNumbers(nextFront);
             setBackNumbers(nextBack);

@@ -14,18 +14,30 @@ import java.util.TreeSet;
 public class LotteryRuleService {
 
     public List<Integer> validateAndNormalizeFront(LotteryType type, List<Integer> numbers) {
-        return validateNumbers(type, numbers, type.getFrontCount(), type.getFrontMax(), type.getFrontLabel());
+        return validateAndNormalizeFront(type, numbers, false);
+    }
+
+    public List<Integer> validateAndNormalizeFront(LotteryType type, List<Integer> numbers, boolean allowMultiple) {
+        return validateNumbers(type, numbers, type.getFrontCount(), type.getFrontMax(), type.getFrontLabel(), allowMultiple);
     }
 
     public List<Integer> validateAndNormalizeBack(LotteryType type, List<Integer> numbers) {
-        return validateNumbers(type, numbers, type.getBackCount(), type.getBackMax(), type.getBackLabel());
+        return validateAndNormalizeBack(type, numbers, false);
     }
 
-    private List<Integer> validateNumbers(LotteryType type, List<Integer> numbers, int expectedCount, int max, String label) {
-        if (numbers == null || numbers.size() != expectedCount) {
+    public List<Integer> validateAndNormalizeBack(LotteryType type, List<Integer> numbers, boolean allowMultiple) {
+        return validateNumbers(type, numbers, type.getBackCount(), type.getBackMax(), type.getBackLabel(), allowMultiple);
+    }
+
+    private List<Integer> validateNumbers(LotteryType type, List<Integer> numbers, int expectedCount, int max, String label, boolean allowMultiple) {
+        boolean countInvalid = numbers == null
+                || (allowMultiple ? numbers.size() < expectedCount : numbers.size() != expectedCount);
+        if (countInvalid) {
             throw new BusinessException(
                     ResultCode.LOTTERY_NUMBER_INVALID.getCode(),
-                    type.getDisplayName() + label + "必须选择 " + expectedCount + " 个号码"
+                    type.getDisplayName() + label + (allowMultiple
+                            ? "至少选择 " + expectedCount + " 个号码"
+                            : "必须选择 " + expectedCount + " 个号码")
             );
         }
         TreeSet<Integer> unique = new TreeSet<>();

@@ -26,8 +26,8 @@ public class MatchService {
 
     public MatchHistoryResponseDto matchHistory(MatchHistoryParamDto param) {
         LotteryType type = LotteryType.fromCode(param.getLotteryType());
-        List<Integer> front = lotteryRuleService.validateAndNormalizeFront(type, param.getFrontNumbers());
-        List<Integer> back = lotteryRuleService.validateAndNormalizeBack(type, param.getBackNumbers());
+        List<Integer> front = lotteryRuleService.validateAndNormalizeFront(type, param.getFrontNumbers(), true);
+        List<Integer> back = lotteryRuleService.validateAndNormalizeBack(type, param.getBackNumbers(), true);
 
         List<LotteryDraw> allDraws = lotteryDrawService.getAllAsc(type);
         int totalDraws = allDraws.size();

@@ -29,8 +29,8 @@ public class PrizeService {
 
     public PrizeCheckResponseDto check(PrizeCheckParamDto param) {
         LotteryType type = LotteryType.fromCode(param.getLotteryType());
-        List<Integer> userFront = lotteryRuleService.validateAndNormalizeFront(type, param.getFrontNumbers());
-        List<Integer> userBack = lotteryRuleService.validateAndNormalizeBack(type, param.getBackNumbers());
+        List<Integer> userFront = lotteryRuleService.validateAndNormalizeFront(type, param.getFrontNumbers(), true);
+        List<Integer> userBack = lotteryRuleService.validateAndNormalizeBack(type, param.getBackNumbers(), true);
 
         LotteryDraw draw = (param.getIssue() == null || param.getIssue().isBlank())
                 ? lotteryDrawService.requireLatest(type)
