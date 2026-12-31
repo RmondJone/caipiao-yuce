@@ -14,6 +14,7 @@ export interface PushLotteryResultItem {
   llmUsed: boolean
   success: boolean
   errorMessage: string
+  recommendedNumbers?: { frontNumbers: number[]; backNumbers: number[] }[]
 }
 
 export interface PushExecuteResultResponse {

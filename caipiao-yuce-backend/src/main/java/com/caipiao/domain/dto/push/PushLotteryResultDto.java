@@ -56,6 +56,9 @@ public class PushLotteryResultDto {
     @Schema(description = "大模型备选组合")
     private List<NumberCombinationDto> alternatives;
 
+    @Schema(description = "合并后的推荐号码（大模型推荐 + 号码簿 + 本地候选补足，最多5注，已去重）")
+    private List<NumberCombinationDto> recommendedNumbers;
+
     @Schema(description = "本地算法候选列表")
     private List<PredictionCandidateDto> localCandidates;
 

@@ -3,16 +3,21 @@ package com.caipiao.service;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.caipiao.common.exception.BusinessException;
 import com.caipiao.common.response.ResultCode;
+import com.caipiao.domain.dto.prediction.NumberCombinationDto;
 import com.caipiao.domain.dto.prediction.PredictGenerateParamDto;
 import com.caipiao.domain.dto.prediction.PredictGenerateResponseDto;
+import com.caipiao.domain.dto.prediction.PredictionCandidateDto;
 import com.caipiao.domain.dto.push.PushChannelResultDto;
 import com.caipiao.domain.dto.push.PushExecuteResultDto;
 import com.caipiao.domain.dto.push.PushLotteryResultDto;
 import com.caipiao.domain.dto.push.PushTestResultDto;
 import com.caipiao.domain.entity.PushRule;
 import com.caipiao.domain.entity.SysUser;
+import com.caipiao.domain.entity.UserNumber;
+import com.caipiao.lottery.LotteryRuleService;
 import com.caipiao.lottery.LotteryType;
 import com.caipiao.mapper.SysUserMapper;
+import com.caipiao.mapper.UserNumberMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -20,7 +25,11 @@ import org.springframework.stereotype.Service;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.stream.Collectors;
 
 @Slf4j
 @Service
@@ -28,6 +37,8 @@ import java.util.List;
 public class PredictionPushService {
 
     private static final DateTimeFormatter DATE_TIME_FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
+    private static final int RECOMMENDED_LIMIT = 5;
+    private static final int LLM_ALTERNATIVE_LIMIT = 2;
 
     private final PushConfigService pushConfigService;
     private final PushRuleService pushRuleService;
@@ -35,6 +46,8 @@ public class PredictionPushService {
     private final PushSenderService pushSenderService;
     private final PushMessageBuilder pushMessageBuilder;
     private final SysUserMapper sysUserMapper;
+    private final UserNumberMapper userNumberMapper;
+    private final LotteryRuleService lotteryRuleService;
 
     public PushExecuteResultDto runRule(Long ruleId) {
         PushRule rule = pushRuleService.getRule(ruleId);
@@ -154,7 +167,7 @@ public class PredictionPushService {
             int llmHistoryCount = rule.getLlmHistoryCount() == null ? 200 : rule.getLlmHistoryCount();
             param.setLlmHistoryCount(Math.max(1, Math.min(llmHistoryCount, 5000)));
             PredictGenerateResponseDto response = predictionService.generate(userId, param);
-            return toLotteryResult(response);
+            return toLotteryResult(userId, type, response);
         } catch (Exception e) {
             log.warn("定时预测生成失败: ruleId={}, type={}, error={}", rule.getId(), type.getCode(), e.getMessage());
             return PushLotteryResultDto.builder()
@@ -166,7 +179,7 @@ public class PredictionPushService {
         }
     }
 
-    private PushLotteryResultDto toLotteryResult(PredictGenerateResponseDto response) {
+    private PushLotteryResultDto toLotteryResult(Long userId, LotteryType type, PredictGenerateResponseDto response) {
         PushLotteryResultDto.PushLotteryResultDtoBuilder builder = PushLotteryResultDto.builder()
                 .lotteryType(response.getLotteryType())
                 .lotteryTypeName(response.getLotteryTypeName())
@@ -185,7 +198,104 @@ public class PredictionPushService {
                     .llmReasoning(response.getLlmResult().getReasoning())
                     .alternatives(response.getLlmResult().getAlternatives());
         }
+        List<NumberCombinationDto> userNumbers = loadUserNumbers(userId, type, response.getTargetIssue());
+        builder.recommendedNumbers(buildRecommendedNumbers(response, userNumbers));
         return builder.build();
+    }
+
+    // 注释：加载当前用户号码簿中该彩种的号码（指定了其他期号的记录跳过）
+    // 时间：2026/12/31 10:30
+    private List<NumberCombinationDto> loadUserNumbers(Long userId, LotteryType type, String targetIssue) {
+        List<NumberCombinationDto> result = new ArrayList<>();
+        if (userId == null) {
+            return result;
+        }
+        List<UserNumber> numbers = userNumberMapper.selectList(new LambdaQueryWrapper<UserNumber>()
+                .eq(UserNumber::getUserId, userId)
+                .eq(UserNumber::getLotteryType, type.getCode())
+                .orderByAsc(UserNumber::getId));
+        if (numbers == null) {
+            return result;
+        }
+        for (UserNumber number : numbers) {
+            if (number.getIssue() != null && !number.getIssue().isBlank()
+                    && targetIssue != null && !targetIssue.isBlank()
+                    && !number.getIssue().trim().equals(targetIssue.trim())) {
+                continue;
+            }
+            List<Integer> front = lotteryRuleService.fromCsv(number.getFrontNumbers());
+            List<Integer> back = lotteryRuleService.fromCsv(number.getBackNumbers());
+            if (front.size() < type.getFrontCount() || back.size() < type.getBackCount()) {
+                continue;
+            }
+            result.add(NumberCombinationDto.builder()
+                    .frontNumbers(front)
+                    .backNumbers(back)
+                    .build());
+        }
+        return result;
+    }
+
+    // 注释：合并推荐号码：大模型主推与备选 → 号码簿号码 → 本地候选补足至5注（去重）
+    // 时间：2026/12/31 10:30
+    private List<NumberCombinationDto> buildRecommendedNumbers(
+            PredictGenerateResponseDto response,
+            List<NumberCombinationDto> userNumbers
+    ) {
+        Map<String, NumberCombinationDto> merged = new LinkedHashMap<>();
+        addCombination(merged, response.getRecommendedFrontNumbers(), response.getRecommendedBackNumbers());
+        if (response.getLlmResult() != null && response.getLlmResult().getAlternatives() != null) {
+            int altLimit = Math.min(response.getLlmResult().getAlternatives().size(), LLM_ALTERNATIVE_LIMIT);
+            for (int i = 0; i < altLimit && merged.size() < RECOMMENDED_LIMIT; i++) {
+                NumberCombinationDto alt = response.getLlmResult().getAlternatives().get(i);
+                addCombination(merged, alt.getFrontNumbers(), alt.getBackNumbers());
+            }
+        }
+        if (userNumbers != null) {
+            for (NumberCombinationDto number : userNumbers) {
+                if (merged.size() >= RECOMMENDED_LIMIT) {
+                    break;
+                }
+                addCombination(merged, number.getFrontNumbers(), number.getBackNumbers());
+            }
+        }
+        if (response.getLocalCandidates() != null) {
+            for (PredictionCandidateDto candidate : response.getLocalCandidates()) {
+                if (merged.size() >= RECOMMENDED_LIMIT) {
+                    break;
+                }
+                addCombination(merged, candidate.getFrontNumbers(), candidate.getBackNumbers());
+            }
+        }
+        return new ArrayList<>(merged.values());
+    }
+
+    // 注释：按号码组合去重后加入推荐集合
+    // 时间：2026/12/31 10:30
+    private void addCombination(Map<String, NumberCombinationDto> merged, List<Integer> front, List<Integer> back) {
+        if (front == null || front.isEmpty() || back == null || back.isEmpty()) {
+            return;
+        }
+        String key = combinationKey(front, back);
+        if (merged.containsKey(key)) {
+            return;
+        }
+        merged.put(key, NumberCombinationDto.builder()
+                .frontNumbers(new ArrayList<>(front))
+                .backNumbers(new ArrayList<>(back))
+                .build());
+    }
+
+    private String combinationKey(List<Integer> front, List<Integer> back) {
+        return sortedKey(front) + "|" + sortedKey(back);
+    }
+
+    private String sortedKey(List<Integer> numbers) {
+        return numbers.stream()
+                .filter(Objects::nonNull)
+                .sorted()
+                .map(String::valueOf)
+                .collect(Collectors.joining(","));
     }
 
     private PushChannelResultDto sendToChannel(String channel, String title, String markdown) {

@@ -89,12 +89,8 @@ public class PushMessageBuilder {
         if (item.getDrawDate() != null && !item.getDrawDate().isBlank()) {
             builder.append("开奖日期：").append(item.getDrawDate()).append("\n\n");
         }
-        LotteryType type = resolveType(item.getLotteryType());
-        String frontLabel = type != null ? type.getFrontLabel() : "前区";
-        String backLabel = type != null ? type.getBackLabel() : "后区";
         builder.append("**本期开奖号码**\n");
-        appendNumberLine(builder, frontLabel, backLabel,
-                item.getDrawFrontNumbers(), item.getDrawBackNumbers(), channel);
+        appendNumberLine(builder, item.getDrawFrontNumbers(), item.getDrawBackNumbers(), channel);
     }
 
     // 注释：渲染单条中奖预测记录
@@ -106,9 +102,7 @@ public class PushMessageBuilder {
         builder.append("**预测中奖 · ").append(safeText(item.getPrizeLevel(), "中奖"))
                 .append("**\n");
         builder.append("推荐号码：")
-                .append(formatColoredNumbers(item.getFrontNumbers(), false, channel))
-                .append("  ｜  ")
-                .append(formatColoredNumbers(item.getBackNumbers(), true, channel))
+                .append(formatNumberLine(item.getFrontNumbers(), item.getBackNumbers(), channel))
                 .append("\n\n");
         builder.append("命中：").append(frontLabel).append(" ")
                 .append(item.getMatchedFrontCount() == null ? 0 : item.getMatchedFrontCount())
@@ -144,12 +138,8 @@ public class PushMessageBuilder {
                 if (item.getDrawDate() != null && !item.getDrawDate().isBlank()) {
                     builder.append("开奖日期：").append(item.getDrawDate()).append("\n\n");
                 }
-                LotteryType type = resolveType(item.getLotteryType());
-                String frontLabel = type != null ? type.getFrontLabel() : "前区";
-                String backLabel = type != null ? type.getBackLabel() : "后区";
                 builder.append("**本期开奖号码**\n");
-                appendNumberLine(builder, frontLabel, backLabel,
-                        item.getDrawFrontNumbers(), item.getDrawBackNumbers(), channel);
+                appendNumberLine(builder, item.getDrawFrontNumbers(), item.getDrawBackNumbers(), channel);
             }
             appendWinNumberLine(builder, item, channel);
         }
@@ -171,9 +161,7 @@ public class PushMessageBuilder {
         }
         builder.append("\n");
         builder.append("号码：")
-                .append(formatColoredNumbers(item.getFrontNumbers(), false, channel))
-                .append("  ｜  ")
-                .append(formatColoredNumbers(item.getBackNumbers(), true, channel))
+                .append(formatNumberLine(item.getFrontNumbers(), item.getBackNumbers(), channel))
                 .append("\n\n");
         builder.append("命中：").append(frontLabel).append(" ")
                 .append(item.getMatchedFrontCount() == null ? 0 : item.getMatchedFrontCount())
@@ -206,28 +194,16 @@ public class PushMessageBuilder {
             builder.append("**预测生成失败**：").append(safeText(item.getErrorMessage(), "未知原因")).append("\n\n");
             return;
         }
-        LotteryType type = resolveType(item.getLotteryType());
-        String frontLabel = type != null ? type.getFrontLabel() : "前区";
-        String backLabel = type != null ? type.getBackLabel() : "后区";
-
         builder.append("**🤖 大模型推荐号码**\n\n");
-        if (Boolean.TRUE.equals(item.getLlmUsed())) {
-            builder.append("**主推**\n");
-            appendNumberLine(builder, frontLabel, backLabel, item.getFrontNumbers(), item.getBackNumbers(), channel);
-            List<NumberCombinationDto> alternatives = item.getAlternatives();
-            if (alternatives != null && !alternatives.isEmpty()) {
-                int altLimit = Math.min(alternatives.size(), 2);
-                for (int i = 0; i < altLimit; i++) {
-                    NumberCombinationDto alt = alternatives.get(i);
-                    builder.append("**备选 ").append(i + 1).append("**\n");
-                    appendNumberLine(builder, frontLabel, backLabel, alt.getFrontNumbers(), alt.getBackNumbers(), channel);
-                }
-            }
-            if (item.getLlmConfidence() != null) {
-                builder.append("模型主观置信度：").append(item.getLlmConfidence()).append("%（非中奖概率）\n\n");
-            }
-        } else {
+        List<NumberCombinationDto> recommended = resolveRecommendedNumbers(item);
+        if (!Boolean.TRUE.equals(item.getLlmUsed())) {
             builder.append("本次未使用大模型（未开启或调用失败），结果由本地代码计算生成\n\n");
+        }
+        for (NumberCombinationDto combination : recommended) {
+            appendNumberLine(builder, combination.getFrontNumbers(), combination.getBackNumbers(), channel);
+        }
+        if (Boolean.TRUE.equals(item.getLlmUsed()) && item.getLlmConfidence() != null) {
+            builder.append("模型主观置信度：").append(item.getLlmConfidence()).append("%（非中奖概率）\n\n");
         }
 
         if (item.getLocalCandidates() != null && !item.getLocalCandidates().isEmpty()) {
@@ -240,27 +216,50 @@ public class PushMessageBuilder {
                     builder.append("（评分 ").append(candidate.getScore()).append("）");
                 }
                 builder.append("\n");
-                appendNumberLine(builder, frontLabel, backLabel,
-                        candidate.getFrontNumbers(), candidate.getBackNumbers(), channel);
+                appendNumberLine(builder, candidate.getFrontNumbers(), candidate.getBackNumbers(), channel);
             }
         }
     }
 
-    // 注释：渲染带红蓝颜色的号码行
-    // 时间：2026/12/30 19:10
+    // 注释：解析推荐号码列表，优先使用后端合并后的5注结果，兼容旧数据
+    // 时间：2026/12/31 10:30
+    private List<NumberCombinationDto> resolveRecommendedNumbers(PushLotteryResultDto item) {
+        if (item.getRecommendedNumbers() != null && !item.getRecommendedNumbers().isEmpty()) {
+            return item.getRecommendedNumbers();
+        }
+        java.util.List<NumberCombinationDto> fallback = new java.util.ArrayList<>();
+        if (item.getFrontNumbers() != null && !item.getFrontNumbers().isEmpty()) {
+            fallback.add(NumberCombinationDto.builder()
+                    .frontNumbers(item.getFrontNumbers())
+                    .backNumbers(item.getBackNumbers())
+                    .build());
+        }
+        List<NumberCombinationDto> alternatives = item.getAlternatives();
+        if (alternatives != null) {
+            int altLimit = Math.min(alternatives.size(), 2);
+            for (int i = 0; i < altLimit; i++) {
+                fallback.add(alternatives.get(i));
+            }
+        }
+        return fallback;
+    }
+
+    // 注释：渲染带红蓝颜色标记的号码行（不显示红球/蓝球文字，保证各行号码对齐）
+    // 时间：2026/12/31 10:30
     private void appendNumberLine(
             StringBuilder builder,
-            String frontLabel,
-            String backLabel,
             List<Integer> frontNumbers,
             List<Integer> backNumbers,
             String channel
     ) {
-        builder.append("🔴 **").append(frontLabel).append("**：")
-                .append(formatColoredNumbers(frontNumbers, false, channel))
-                .append("  ｜  🔵 **").append(backLabel).append("**：")
-                .append(formatColoredNumbers(backNumbers, true, channel))
-                .append("\n\n");
+        builder.append(formatNumberLine(frontNumbers, backNumbers, channel)).append("\n\n");
+    }
+
+    // 注释：格式化单注号码行，红球与蓝球使用固定分隔符以保持对齐
+    // 时间：2026/12/31 10:30
+    private String formatNumberLine(List<Integer> frontNumbers, List<Integer> backNumbers, String channel) {
+        return "🔴 " + formatColoredNumbers(frontNumbers, false, channel)
+                + "  ｜  🔵 " + formatColoredNumbers(backNumbers, true, channel);
     }
 
     // 注释：按推送渠道使用对应的字体颜色标签格式化号码
