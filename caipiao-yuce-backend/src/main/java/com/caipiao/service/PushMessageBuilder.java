@@ -207,15 +207,20 @@ public class PushMessageBuilder {
         }
 
         if (item.getLocalCandidates() != null && !item.getLocalCandidates().isEmpty()) {
+            // 注释：本地候选与大模型推荐之间加分隔线，避免两个区块贴在一起
+            // 时间：2026/12/31 18:00
+            builder.append("---\n\n");
             builder.append("**🧮 本地代码计算候选 (").append(item.getLocalCandidates().size()).append(" 注)**\n\n");
             for (int i = 0; i < item.getLocalCandidates().size(); i++) {
                 PredictionCandidateDto candidate = item.getLocalCandidates().get(i);
                 String strategyName = candidate.getStrategyName() == null ? "候选" + (i + 1) : candidate.getStrategyName();
-                builder.append("**").append(i + 1).append(". ").append(strategyName).append("** ");
+                builder.append("**").append(i + 1).append(". ").append(strategyName).append("**");
                 if (candidate.getScore() != null) {
                     builder.append("（评分 ").append(candidate.getScore()).append("）");
                 }
-                builder.append("\n");
+                // 注释：标题与号码行之间用空行分隔，保证号码行单独成行且与大模型推荐号码对齐
+                // 时间：2026/12/31 18:00
+                builder.append("\n\n");
                 appendNumberLine(builder, candidate.getFrontNumbers(), candidate.getBackNumbers(), channel);
             }
         }

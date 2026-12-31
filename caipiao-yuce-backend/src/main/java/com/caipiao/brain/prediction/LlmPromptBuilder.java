@@ -44,7 +44,8 @@ public class LlmPromptBuilder {
         sb.append("号码格式：frontNumbers 为").append(type.getFrontLabel()).append(" ").append(type.getFrontCount())
                 .append(" 个 1~").append(type.getFrontMax()).append(" 的互不相同号码；backNumbers 为")
                 .append(type.getBackLabel()).append(" ").append(type.getBackCount()).append(" 个 1~")
-                .append(type.getBackMax()).append(" 的互不相同号码。\n\n");
+                .append(type.getBackMax()).append(" 的互不相同号码。\n")
+                .append("注意：frontNumbers 与 backNumbers 都必须是 JSON 数组，即使后区只有 1 个号码也必须写成数组，例如 \"backNumbers\":[14]。\n\n");
 
         sb.append("【统计口径与约束】\n");
         sb.append("- 每期开奖近似独立同分布，历史出现的冷热与遗漏不改变下一期单注中奖概率；\n");

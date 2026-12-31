@@ -394,22 +394,58 @@ public class PredictionService {
                 .build();
     }
 
+    // 注释：读取号码数组，兼容大模型返回单个数字或逗号分隔字符串的情况
+    // 时间：2026/12/31 10:00
     private List<Integer> readIntArray(JsonNode node) {
         List<Integer> list = new ArrayList<>();
-        if (node != null && node.isArray()) {
+        if (node == null || node.isNull() || node.isMissingNode()) {
+            return list;
+        }
+        if (node.isArray()) {
             for (JsonNode item : node) {
-                if (item.isNumber()) {
-                    list.add(item.asInt());
-                } else {
-                    try {
-                        list.add(Integer.parseInt(item.asText().trim()));
-                    } catch (NumberFormatException ignored) {
-                        // 忽略非法项
-                    }
+                appendNumber(list, item);
+            }
+            return list;
+        }
+        if (node.isNumber()) {
+            list.add(node.asInt());
+            return list;
+        }
+        if (node.isTextual()) {
+            String text = node.asText("").trim();
+            if (text.isEmpty()) {
+                return list;
+            }
+            for (String part : text.split("[,，\\s]+")) {
+                String trimmed = part.trim();
+                if (trimmed.isEmpty()) {
+                    continue;
+                }
+                try {
+                    list.add(Integer.parseInt(trimmed));
+                } catch (NumberFormatException ignored) {
+                    // 忽略非法片段
                 }
             }
         }
         return list;
+    }
+
+    // 注释：向号码列表追加单个节点（数字或数字字符串）
+    // 时间：2026/12/31 10:00
+    private void appendNumber(List<Integer> list, JsonNode item) {
+        if (item == null || item.isNull()) {
+            return;
+        }
+        if (item.isNumber()) {
+            list.add(item.asInt());
+            return;
+        }
+        try {
+            list.add(Integer.parseInt(item.asText().trim()));
+        } catch (NumberFormatException ignored) {
+            // 忽略非法项
+        }
     }
 
     // 注释：从大模型回复中鲁棒地提取预测 JSON（兼容思考标签、Markdown 代码块、前后说明文字）
